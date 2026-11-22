@@ -90,7 +90,7 @@ void SurfaceButtonDriver::volumeUpInterruptOccured(IOInterruptEventSource* src, 
     if (!awake)
         return;
     stopInterrupt(VOLUME_DOWN_BUTTON_IDX);
-    bool button_status = gpio_controller->getPinStatus(gpio_pin[VOLUME_UP_BUTTON_IDX]);
+    bool button_status = (intCount & 1) ? !btn_status[VOLUME_UP_BUTTON_IDX] : btn_status[VOLUME_UP_BUTTON_IDX];   // pin level always reads released on this device, toggle like the power button
     response(VOLUME_UP_BUTTON_IDX, button_status);
     startInterrupt(VOLUME_DOWN_BUTTON_IDX);
 }
@@ -99,7 +99,7 @@ void SurfaceButtonDriver::volumeDownInterruptOccured(IOInterruptEventSource* src
     if (!awake)
         return;
     stopInterrupt(VOLUME_UP_BUTTON_IDX);
-    bool button_status = gpio_controller->getPinStatus(gpio_pin[VOLUME_DOWN_BUTTON_IDX]);
+    bool button_status = (intCount & 1) ? !btn_status[VOLUME_DOWN_BUTTON_IDX] : btn_status[VOLUME_DOWN_BUTTON_IDX];   // pin level always reads released on this device, toggle like the power button
     response(VOLUME_DOWN_BUTTON_IDX, button_status);
     startInterrupt(VOLUME_UP_BUTTON_IDX);
 }
