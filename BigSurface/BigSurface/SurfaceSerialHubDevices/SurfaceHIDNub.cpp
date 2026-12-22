@@ -286,5 +286,16 @@ void SurfaceHIDNub::setHIDRawReport(SurfaceHIDDeviceType device, UInt8 report_id
             tpd_mode_len = len;
         }
         ssh->sendCommand(SSH_TC_HID, SSH_TID_SECONDARY, device, cid, buffer, len, true);
+        if (feature && device == SurfaceTouchpadDevice && report_id == 3) {
+            // Like Linux hid-multitouch (mt_set_modes) and Windows: besides Input Mode, also
+            // set Selective Reporting (report 5: surface switch + button switch on) and
+            // Latency Mode (report 7: 0 = normal; 1 = high latency / power saving).
+            // Layouts measured from this cover's report descriptor. This path runs at start,
+            // on wake and on type cover reattach (the Input Mode replay).
+            UInt8 sel[3] = { 5, 0x03, 0x00 };
+            ssh->sendCommand(SSH_TC_HID, SSH_TID_SECONDARY, device, SSH_CID_HID_SET_FEAT_REPORT, sel, sizeof(sel), true);
+            UInt8 lat[3] = { 7, 0x00, 0x00 };
+            ssh->sendCommand(SSH_TC_HID, SSH_TID_SECONDARY, device, SSH_CID_HID_SET_FEAT_REPORT, lat, sizeof(lat), true);
+        }
     }
 }

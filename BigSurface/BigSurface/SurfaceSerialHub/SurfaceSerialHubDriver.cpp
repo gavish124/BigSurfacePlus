@@ -94,6 +94,7 @@ void SurfaceSerialHubDriver::_process(UInt8 *buffer, UInt16 length) {
         if (judge_sync(buffer, length)) {
             processMessage();
             rx_msg.pos = 1;
+            rx_msg.len = SSH_MSG_LENGTH_UNKNOWN;
             rx_msg.cache[0] = SSH_SYN_BYTE_1;
         } else {
             rx_msg.cache[rx_msg.pos++] = SSH_SYN_BYTE_1;
@@ -112,27 +113,34 @@ void SurfaceSerialHubDriver::_process(UInt8 *buffer, UInt16 length) {
             length -= end;
         }
         rx_msg.pos = 2;
+        rx_msg.len = SSH_MSG_LENGTH_UNKNOWN;
         rx_msg.cache[0] = SSH_SYN_BYTE_1;
         rx_msg.cache[1] = SSH_SYN_BYTE_2;
         _process(buffer+2, length-2);
     } else {
-        if (buffer[length-1] == SSH_SYN_BYTE_1) {
-            memcpy(rx_msg.cache+rx_msg.pos, buffer, length-1);
-            rx_msg.pos += length-1;
-            rx_msg.partial_syn = true;
-        } else {
-            memcpy(rx_msg.cache+rx_msg.pos, buffer, length);
-            rx_msg.pos += length;
-        }
+        // Use the frame's length field first, like Linux (ssh_parser). Before, a chunk that
+        // ended in 0xAA (SYN byte 1) always held that byte back as a possible next sync, even
+        // when it was the last byte of the current frame (its CRC: 1 frame in 256). That frame
+        // then stayed unprocessed and un-ACKed until the EC retransmitted it ~100 ms later,
+        // which stalled the type cover (measured: stalls and duplicate frames at that rate).
+        memcpy(rx_msg.cache+rx_msg.pos, buffer, length);
+        rx_msg.pos += length;
         if (rx_msg.pos >= 5 && rx_msg.len == SSH_MSG_LENGTH_UNKNOWN)
             rx_msg.len = reinterpret_cast<SurfaceSerialMessage *>(rx_msg.cache)->frame.length+10;
-        if (rx_msg.pos == rx_msg.len) {  // a message is completed
+        bool known = rx_msg.len != SSH_MSG_LENGTH_UNKNOWN;
+        if (known && rx_msg.pos == rx_msg.len) {    // exactly one complete message
             processMessage();
-            if (rx_msg.partial_syn) {  // certainly another message
-                rx_msg.pos = 1;
-                rx_msg.cache[0] = SSH_SYN_BYTE_1;
-                rx_msg.partial_syn = false;
-            }
+        } else if (known && rx_msg.pos == rx_msg.len + 1 && buffer[length-1] == SSH_SYN_BYTE_1) {
+            // complete message followed by the first byte of the next sync
+            rx_msg.pos -= 1;
+            processMessage();
+            rx_msg.pos = 1;
+            rx_msg.len = SSH_MSG_LENGTH_UNKNOWN;
+            rx_msg.cache[0] = SSH_SYN_BYTE_1;
+        } else if (buffer[length-1] == SSH_SYN_BYTE_1 && (!known || rx_msg.pos < rx_msg.len)) {
+            // message still incomplete and the chunk ends in 0xAA: may be data or a sync start
+            rx_msg.pos -= 1;
+            rx_msg.partial_syn = true;
         }
     }
 }
