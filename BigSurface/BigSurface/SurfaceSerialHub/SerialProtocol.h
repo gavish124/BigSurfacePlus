@@ -86,6 +86,9 @@
 #define SSH_TEMP_SENSOR_GPU         0x06
 #define SSH_TEMP_SENSOR_SSD         0x07
 #define SSH_TEMP_SENSOR_SOC         0x08
+/* TC=0x05 */
+#define SSH_CID_FAN_GET_RPM         0x01
+#define SSH_CID_FAN_SET_PROFILE     0x0E
 /* TC=0x08 */
 #define SSH_CID_KBD_GET_DESCRIPTOR      0x00
 #define SSH_CID_KBD_SET_CAPS_LED        0x01

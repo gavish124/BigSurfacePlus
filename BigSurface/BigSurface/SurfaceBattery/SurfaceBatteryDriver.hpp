@@ -10,19 +10,12 @@
 
 #include "BatteryManager.hpp"
 #include "../SurfaceSerialHubDevices/SurfaceBatteryNub.hpp"
+#include "SurfaceThermalGovernor.hpp"
 
 #define BST_UPDATE_QUICK    1000
 #define BST_UPDATE_NORMAL   30000
 #define BST_UPDATE_QUICK_CNT    5
 
-// Thermal governor (Pro 9). Measured: the EC clamps the CPU to 397 MHz when the
-// board sensors reach about 3350 raw and releases it near 3265. Lower PL1 before that
-// point. The values below were chosen by hand, not taken from Microsoft or Intel.
-#define THERMAL_TARGET_DEFAULT  3310    // start lowering PL1 here (raw)
-#define THERMAL_UP_BAND         25      // <= target - this: raise again
-#define THERMAL_DOWN_DIV        10      // cut 1 W + 1 W per this many raw above target
-#define THERMAL_FORCE_TICKS     6       // act at least this often even if the sensor value has not changed
-#define THERMAL_PL1_MIN_W       8
 #define THERMAL_TICK_MS         3000
 
 class EXPORT SurfaceBatteryDriver : public IOService {
@@ -116,9 +109,9 @@ private:
     UInt32  pl1_cur {0};
     UInt32  pl1_upw {8};        // power units per watt (from MSR 0x606)
     UInt32  thermal_target {0}; // raw sensor value, 0 = governor off
-    UInt16  thermal_last {0};   // last sensor value seen
-    UInt16  thermal_prev {0};   // sensor value at the last control action
-    UInt32  thermal_idle_ticks {0};
+    SurfaceThermalGovernor governor;
+
+    UInt8   fan_sent {0};       // fan profile the EC has, 0 = unknown
 
     void thermalTick(IOTimerEventSource* sender);
     

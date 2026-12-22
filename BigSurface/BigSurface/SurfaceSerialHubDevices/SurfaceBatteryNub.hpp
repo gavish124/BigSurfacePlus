@@ -67,6 +67,14 @@ public:
      */
     IOReturn getThermalSensor(UInt8 id, UInt16 *value);
 
+    /*
+     * The fan has its own profile (Linux surface_platform_profile, "has_fan" on the Pro 9):
+     * 1 battery saver, 2 normal, 3 better performance, 4 best performance.
+     */
+    IOReturn setFanProfile(UInt8 profile);
+
+    IOReturn getFanSpeed(UInt16 *rpm);
+
 private:
     SurfaceSerialHubDriver* ssh {nullptr};
     OSObject*               target {nullptr};

@@ -26,6 +26,7 @@
 		2597317D2738B01F00A7F7C1 /* KeyImplementations.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 259731702738B01F00A7F7C1 /* KeyImplementations.hpp */; };
 		2597317E2738B01F00A7F7C1 /* SurfaceACAdapter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 259731712738B01F00A7F7C1 /* SurfaceACAdapter.cpp */; };
 		2597317F2738B01F00A7F7C1 /* SurfaceBatteryDriver.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 259731722738B01F00A7F7C1 /* SurfaceBatteryDriver.hpp */; };
+		5A9F1C012E10A00100B1D9E1 /* SurfaceThermalGovernor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 5A9F1C022E10A00100B1D9E1 /* SurfaceThermalGovernor.hpp */; };
 		259731812738B01F00A7F7C1 /* BatteryManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 259731742738B01F00A7F7C1 /* BatteryManager.cpp */; };
 		259731822738B01F00A7F7C1 /* SurfaceBattery.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 259731752738B01F00A7F7C1 /* SurfaceBattery.cpp */; };
 		259731832738B01F00A7F7C1 /* SurfaceBattery.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 259731762738B01F00A7F7C1 /* SurfaceBattery.hpp */; };
@@ -140,6 +141,7 @@
 		259731702738B01F00A7F7C1 /* KeyImplementations.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = KeyImplementations.hpp; sourceTree = "<group>"; };
 		259731712738B01F00A7F7C1 /* SurfaceACAdapter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceACAdapter.cpp; sourceTree = "<group>"; };
 		259731722738B01F00A7F7C1 /* SurfaceBatteryDriver.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SurfaceBatteryDriver.hpp; sourceTree = "<group>"; };
+		5A9F1C022E10A00100B1D9E1 /* SurfaceThermalGovernor.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SurfaceThermalGovernor.hpp; sourceTree = "<group>"; };
 		259731742738B01F00A7F7C1 /* BatteryManager.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = BatteryManager.cpp; sourceTree = "<group>"; };
 		259731752738B01F00A7F7C1 /* SurfaceBattery.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceBattery.cpp; sourceTree = "<group>"; };
 		259731762738B01F00A7F7C1 /* SurfaceBattery.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SurfaceBattery.hpp; sourceTree = "<group>"; };
@@ -281,6 +283,7 @@
 				259731702738B01F00A7F7C1 /* KeyImplementations.hpp */,
 				2597317B2738B01F00A7F7C1 /* SurfaceBatteryDriver.cpp */,
 				259731722738B01F00A7F7C1 /* SurfaceBatteryDriver.hpp */,
+				5A9F1C022E10A00100B1D9E1 /* SurfaceThermalGovernor.hpp */,
 				2597318B2738B2BA00A7F7C1 /* SurfaceSMBusController.cpp */,
 				2597318A2738B2BA00A7F7C1 /* SurfaceSMBusController.hpp */,
 			);
@@ -520,6 +523,7 @@
 				2518A2F62734F6AA00B0D631 /* SurfaceAmbientLightSensorDriver.hpp in Headers */,
 				259731892738B01F00A7F7C1 /* BatteryManager.hpp in Headers */,
 				2597317F2738B01F00A7F7C1 /* SurfaceBatteryDriver.hpp in Headers */,
+				5A9F1C012E10A00100B1D9E1 /* SurfaceThermalGovernor.hpp in Headers */,
 				259731832738B01F00A7F7C1 /* SurfaceBattery.hpp in Headers */,
 				25EA2A7F2836412B00525325 /* SurfaceBatteryNub.hpp in Headers */,
 				25D907292736E2B2006D799F /* AmbientLightValue.hpp in Headers */,

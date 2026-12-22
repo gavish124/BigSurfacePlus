@@ -256,6 +256,7 @@ bool SurfaceBatteryDriver::start(IOService *provider) {
     {
         OSNumber *t = OSDynamicCast(OSNumber, getProperty("ThermalTarget"));
         thermal_target = t ? t->unsigned32BitValue() : THERMAL_TARGET_DEFAULT;
+        governor.init(thermal_target);
     }
     if (thermal_target) {
         thermal_timer = IOTimerEventSource::timerEventSource(this, OSMemberFunctionCast(IOTimerEventSource::Action, this, &SurfaceBatteryDriver::thermalTick));
@@ -445,6 +446,7 @@ IOReturn SurfaceBatteryDriver::setPowerState(unsigned long whichState, IOService
             updateBatteryStatus(nullptr, 0);
             
             perf_sent = 0;      // the EC may have reset it; always resend after wake
+            fan_sent = 0;
             applyPerformanceMode();
             if (thermal_timer) {
                 thermal_timer->enable();
@@ -491,6 +493,15 @@ void SurfaceBatteryDriver::thermalTick(IOTimerEventSource *sender) {
     }
 
     if (hot) {
+        UInt8 fan = surfaceFanProfile(hot, fan_sent, low_power && !power_connected ? 1 : FAN_NORMAL);
+        if (fan != fan_sent && nub->setFanProfile(fan) == kIOReturnSuccess) {
+            fan_sent = fan;
+            setProperty("FanProfile", (unsigned long long)fan, 32);
+        }
+        UInt16 rpm = 0;
+        if (nub->getFanSpeed(&rpm) == kIOReturnSuccess)
+            setProperty("FanSpeed", (unsigned long long)rpm, 32);
+
         UInt64 msr = rdmsr64(0x610);
         if (!pl1_max) {
             UInt32 pu = (UInt32)(rdmsr64(0x606) & 0xf);
@@ -499,24 +510,7 @@ void SurfaceBatteryDriver::thermalTick(IOTimerEventSource *sender) {
             pl1_cur = pl1_max;
             setProperty("ThermalPL1Boot", (unsigned long long)(pl1_max / pl1_upw), 32);
         }
-        UInt32 pl1_min = THERMAL_PL1_MIN_W * pl1_upw;
-        UInt32 next = pl1_cur;
-        // Measured: the EC refreshes these sensors only every 15-20 s, and a PL1 cut
-        // shows up in them about a minute later. Act once per new reading (or every
-        // THERMAL_FORCE_TICKS ticks), and do not cut again while the reading is already falling.
-        bool fresh = (hot != thermal_last);
-        thermal_last = hot;
-        if (fresh || ++thermal_idle_ticks >= THERMAL_FORCE_TICKS) {
-            thermal_idle_ticks = 0;
-            bool falling = thermal_prev && hot < thermal_prev;
-            if (hot >= thermal_target && !falling) {
-                UInt32 cut = (1 + (hot - thermal_target) / THERMAL_DOWN_DIV) * pl1_upw;
-                next = (pl1_cur > pl1_min + cut) ? pl1_cur - cut : pl1_min;
-            } else if (hot + THERMAL_UP_BAND <= thermal_target) {
-                next = (pl1_cur + pl1_upw < pl1_max) ? pl1_cur + pl1_upw : pl1_max;
-            }
-            thermal_prev = hot;
-        }
+        UInt32 next = governor.step(hot, pl1_cur, pl1_max, pl1_upw);
 
         // Also rewrite when someone else changed PL1 behind our back.
         if (next != pl1_cur || (UInt32)(msr & 0x7fff) != next) {
