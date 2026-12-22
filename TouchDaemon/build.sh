@@ -20,7 +20,10 @@ fetch iptsd https://github.com/linux-surface/iptsd/archive/$IPTSD.tar.gz z
 fetch gsl https://github.com/microsoft/GSL/archive/refs/tags/v4.2.2.tar.gz z
 fetch eigen https://github.com/mesonbuild/wrapdb/releases/download/eigen_5.0.1-1/eigen-5.0.1.tar.bz2 j $EIGEN_SHA256
 
-clang++ -std=c++17 -O3 -march=x86-64-v3 -DNDEBUG -Wall -I . -I compat -I $K -isystem $D/iptsd/src -isystem $D/eigen -isystem $D/gsl/include touchd.cpp -framework IOKit -framework CoreFoundation -o build/surface-touchd
+# Runs on macOS 11 and later, on CPUs with AVX2 (every Surface this is for).
+export MACOSX_DEPLOYMENT_TARGET=11.0
+clang++ -arch x86_64 -std=c++17 -O3 -march=x86-64-v3 -DNDEBUG -Wall -I . -I compat -I $K -isystem $D/iptsd/src -isystem $D/eigen -isystem $D/gsl/include touchd.cpp -framework IOKit -framework CoreFoundation -o build/surface-touchd
+codesign -f -s - build/surface-touchd 2>/dev/null
 clang++ -std=c++17 -O2 -Wall -I $K record.cpp -framework IOKit -framework CoreFoundation -o build/touchrec
 clang++ -std=c++17 -O1 -I $K test_output.cpp -o build/test_output
 build/test_output

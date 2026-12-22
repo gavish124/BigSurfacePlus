@@ -9,11 +9,17 @@ back. When it is not running, the touchscreen goes back to one finger.
 
 ## Install
 
+From a release: unzip `surface-touchd-<version>.zip`, then in Terminal
+
+    sudo zsh ~/Downloads/surface-touchd-<version>/install.sh
+
+From source:
+
     ./build.sh
     sudo ./install.sh
 
 `build.sh` needs Xcode's command line tools and downloads the libraries on the first run.
-`install.sh` starts `surface-touchd` now and at every startup. `sudo ./install.sh uninstall` removes it.
+`install.sh` starts `surface-touchd` now and at every startup. Run it with `uninstall` at the end to remove it.
 The log is `/var/log/surface-touchd.log`.
 
 ## What to expect
@@ -27,6 +33,7 @@ The log is `/var/log/surface-touchd.log`.
 - `touchd.cpp`: the daemon. `surface-touchd --replay <file> -v` processes a recording.
 - `output.hpp`: rules for when fingers count as a pointer or as a gesture. `test_output.cpp` tests them.
 - `record.cpp`: `sudo build/touchrec <seconds> <file>` records raw data (stop the daemon first).
+- `package.sh`: makes the zip for a release.
 - `compat/`: small replacements for things iptsd expects.
 
 ## Credits and license

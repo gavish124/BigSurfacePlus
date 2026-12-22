@@ -11,6 +11,15 @@ PS : If you have a better name, please let me know.
 You will need to first **DELETE** all the original **VoodooI2C** kexts including its plugins (all of them), **SMCBatteryManager.kext**, **SMCLightSensor.kext** and **SSDT_ALS0.aml**, then add BigSurface and SSDT-SURFACE.aml into opencore's `config.plist` in the order specified as below<img width="897" alt="截屏2023-02-09 23 22 47" src="https://user-images.githubusercontent.com/18528518/217953005-a00e42ff-39c5-44f8-90e9-4e8efba6b1ea.png">
 
 
+## How to build
+With Apple's command line tools installed:
+```
+git clone --recurse-submodules https://github.com/gavish124/BigSurfacePlus.git
+cd BigSurfacePlus
+python3 Scripts/build-kext.py
+```
+The kext ends up in `build/kext`. GitHub also builds every push: see the Actions page for the zips.
+
 ## Which Surface series are supported ?
 Check your UART device id in Windows, currently device id `34a8` is supported perfectly, `9d27` still needs some ameliorations but usable
 - Surface Pro 7 & Laptop 3 & Book 3 & Laptop Go 1     -> 34a8

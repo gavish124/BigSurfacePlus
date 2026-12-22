@@ -11,12 +11,19 @@ if launchctl print system/$L >/dev/null 2>&1; then
 fi
 if [ "$1" = uninstall ]; then rm -f $PLIST $BIN; echo "Removed."; exit 0; fi
 [ -z "$1" ] || { echo "usage: install.sh [uninstall]"; exit 2; }
-[ -x build/surface-touchd ] || { echo "surface-touchd is not built, run build.sh first."; exit 1; }
+SRC=surface-touchd; [ -f $SRC ] || SRC=build/surface-touchd
+[ -f $SRC ] || { echo "surface-touchd is not built, run build.sh first."; exit 1; }
+[ "$(sysctl -n hw.optional.avx2_0 2>/dev/null)" = 1 ] || { echo "This CPU is not supported (no AVX2)."; exit 1; }
 plutil -lint -s $L.plist
 mkdir -p /usr/local/libexec
-install -o root -g wheel -m 755 build/surface-touchd $BIN
+install -o root -g wheel -m 755 $SRC $BIN
 install -o root -g wheel -m 644 $L.plist $PLIST
+xattr -c $BIN $PLIST       # files from a browser download carry a quarantine mark
 launchctl bootstrap system $PLIST
 sleep 4
-launchctl print system/$L | grep -E '^[[:space:]](state|pid|last exit code) =' || true
-echo "Installed. Multi-touch on: $(ioreg -l -w0 | grep -oE '"TouchMultitouch" = [A-Za-z]*' | awk '{print $3}')"
+case "$(ioreg -l -w0 | grep -oE '"TouchMultitouch" = [A-Za-z]*' | awk '{print $3}')" in
+  Yes) echo "Installed. Multi-touch is on." ;;
+  No)  echo "Installed, but multi-touch did not turn on yet. See /var/log/surface-touchd.log" ;;
+  *)   echo "Installed, but the touchscreen driver is not running."
+       echo "It needs a BigSurface.kext with Surface Pro 9 touch support. Update it, then restart." ;;
+esac
