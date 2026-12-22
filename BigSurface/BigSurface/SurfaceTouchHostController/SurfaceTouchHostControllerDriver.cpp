@@ -10,6 +10,7 @@
 
 #include "SurfaceTouchHostControllerDevice.hpp"
 #include "SurfaceTouchHostControllerDriver.hpp"
+#include "SurfaceTouchHostControllerUserClient.hpp"
 
 #define super IOService
 OSDefineMetaClassAndStructors(SurfaceTouchHostControllerDriver, IOService)
@@ -71,9 +72,13 @@ OSDefineMetaClassAndStructors(SurfaceTouchHostControllerDriver, IOService)
 #define REGION_END              0x1000000u
 
 #define MSG_INPUT_REPORT        3
+#define MSG_FEATURE_REPORT      4
 #define MSG_REPORT_DESCRIPTOR   5
 #define MSG_RESET               7
+#define SEND_SET_FEATURE        3
+#define SEND_GET_FEATURE        4
 #define SEND_GET_DESCRIPTOR     7
+#define MODE_REPORT             5           // feature report: 0 = single touch, 1 = raw data
 #define MSG_HEADER_SIZE         64
 
 #define TOUCH_CFG_OFFSET        0x0c
@@ -93,9 +98,6 @@ OSDefineMetaClassAndStructors(SurfaceTouchHostControllerDriver, IOService)
 #define CHECK_IDLE_MS           2000        // with interrupts: catch a missed interrupt
 #define IDLE_AFTER_MS           1000        // then allow deeper CPU idle states
 #define LOST_LIFT_MS            1500        // no report for this long while touching: lift the finger
-
-// Descriptor request: code, data size, 8 zero bytes
-#define DESCRIPTOR_REQUEST_SIZE 16
 
 static const UInt8 guid_hidspi[16] = {0x36,0xc4,0x2a,0x6e, 0xcf,0x0f, 0xaf,0x41, 0xa2,0x65,0xb3,0x2a,0x22,0x0d,0xcf,0xab};
 
@@ -121,6 +123,7 @@ bool SurfaceTouchHostControllerDriver::start(IOService *provider) {
     }
     clock_get_uptime(&epoch);
     setProperty("TouchOn", false);
+    setProperty("IOUserClientClass", "SurfaceTouchHostControllerUserClient");
 
     PMinit();
     pci->joinPMtree(this);
@@ -538,24 +541,37 @@ IOReturn SurfaceTouchHostControllerDriver::openStream() {
     return kIOReturnSuccess;
 }
 
+// Called with the lock held, so messages do not overlap.
+IOReturn SurfaceTouchHostControllerDriver::sendMessage(UInt32 code, const void *data, UInt32 size) {
+    UInt32 padded = (size + 3) & ~3u;
+    if (!tx_data.va || 8 + padded > tx_data.size)
+        return fail("cannot send message", size);
+    bzero(tx_data.va, 8 + padded);
+    reinterpret_cast<UInt32 *>(tx_data.va)[0] = code;
+    reinterpret_cast<UInt32 *>(tx_data.va)[1] = size;
+    memcpy(tx_data.va + 8, data, size);
+    THCRegion *r = reinterpret_cast<THCRegion *>(tx_table.va);
+    r->addr = tx_data.bus >> 10;
+    r->size = (8 + padded) | REGION_END;
+    __sync_synchronize();
+    bits8(THC_TX_CONTROL, TX_CONTROL_SEND, TX_CONTROL_SEND);
+    for (int i = 0; rd8(THC_TX_CONTROL) & TX_CONTROL_SEND; i++) {
+        if (i >= 1000)
+            return fail("message was not sent", rd32(THC_TX_STATUS));
+        IOSleep(1);
+    }
+    wr32(THC_TX_STATUS, TX_STATUS_DONE);
+    return kIOReturnSuccess;
+}
+
 // The device answers with its report descriptor. We know the reports already, but asking is
 // part of the startup, and the answer shows that both directions and the interrupt work.
 IOReturn SurfaceTouchHostControllerDriver::requestReportDescriptor() {
+    const UInt64 zero = 0;
     for (int attempt = 0; attempt < 6; attempt++) {
-        bzero(tx_data.va, DESCRIPTOR_REQUEST_SIZE);
-        reinterpret_cast<UInt32 *>(tx_data.va)[0] = SEND_GET_DESCRIPTOR;
-        reinterpret_cast<UInt32 *>(tx_data.va)[1] = 8;
-        THCRegion *r = reinterpret_cast<THCRegion *>(tx_table.va);
-        r->addr = tx_data.bus >> 10;
-        r->size = DESCRIPTOR_REQUEST_SIZE | REGION_END;
-        __sync_synchronize();
-        bits8(THC_TX_CONTROL, TX_CONTROL_SEND, TX_CONTROL_SEND);
-        for (int i = 0; rd8(THC_TX_CONTROL) & TX_CONTROL_SEND; i++) {
-            if (i >= 1000)
-                return fail("message was not sent", rd32(THC_TX_STATUS));
-            IOSleep(1);
-        }
-        wr32(THC_TX_STATUS, TX_STATUS_DONE);
+        IOReturn ret = sendMessage(SEND_GET_DESCRIPTOR, &zero, sizeof(zero));
+        if (ret != kIOReturnSuccess)
+            return ret;
         for (int t = 0; t < 200 / POLL_MS; t++) {
             IOSleep(POLL_MS);
             receive();          // reports are not delivered yet, and interrupts only counted
@@ -589,8 +605,18 @@ void SurfaceTouchHostControllerDriver::handleMessage(const UInt8 *msg, UInt32 le
                 link_idle = false;
                 timer->setTimeoutMS(use_interrupt ? CHECK_MS : POLL_MS);
             }
-            if (size >= 6 && data[0] == THC_HID_TOUCH_REPORT)
+            if (multitouch && client && size)
+                client->enqueueReport(data, size);
+            else if (size >= 6 && data[0] == THC_HID_TOUCH_REPORT)
                 deliverTouch(data[1] & 1, (UInt16)(data[2] | (data[3] << 8)), (UInt16)(data[4] | (data[5] << 8)));
+            break;
+        case MSG_FEATURE_REPORT:
+            if (size && feature_id && !feature_ready) {
+                feature_size = size < sizeof(feature) ? size : (UInt32)sizeof(feature);
+                memcpy(feature, data, feature_size);
+                __sync_synchronize();
+                feature_ready = true;
+            }
             break;
         case MSG_RESET:
             // The device wants to be initialized again. That takes a while, so not here.
@@ -647,8 +673,13 @@ void SurfaceTouchHostControllerDriver::deliverTouch(bool tip, UInt16 x, UInt16 y
     finger_down = tip;
     last_x = x;
     last_y = y;
+    THCContacts c = {};
+    c.count = 1;        // also for the lift, so it is not dropped as an empty frame
+    c.contacts[0].touching = tip;
+    c.contacts[0].x = x;
+    c.contacts[0].y = y;
     if (touch_device)
-        touch_device->sendTouch(tip, x, y);
+        touch_device->sendContacts(&c);
 }
 
 void SurfaceTouchHostControllerDriver::interruptOccurred(IOInterruptEventSource *sender, int count) {
@@ -664,7 +695,9 @@ void SurfaceTouchHostControllerDriver::tick(IOTimerEventSource *sender) {
     UInt32 quiet = elapsedMs() - last_report_ms;
     if (finger_down && quiet > LOST_LIFT_MS)
         deliverTouch(false, last_x, last_y);
-    if (quiet > IDLE_AFTER_MS && !finger_down && !link_idle) {
+    if (last_contacts.count && elapsedMs() - last_contacts_ms > LOST_LIFT_MS)
+        liftContacts();         // the client stopped answering
+    if (quiet > IDLE_AFTER_MS && !finger_down && !last_contacts.count && !link_idle) {
         // The controller asks for low latency by itself when data starts, but never goes back.
         UInt32 ltr = rd32(THC_LTR_CONFIG);
         if (ltr & LTR_STATUS_ACTIVE)
@@ -719,6 +752,8 @@ IOReturn SurfaceTouchHostControllerDriver::endStreamingGated() {
     timer->disable();
     if (finger_down)
         deliverTouch(false, last_x, last_y);
+    liftContacts();
+    multitouch = false;         // the device starts in single touch mode
     return kIOReturnSuccess;
 }
 
@@ -756,6 +791,8 @@ IOReturn SurfaceTouchHostControllerDriver::startTouch() {
     removeProperty("TouchError");
     setProperty("TouchMode", use_interrupt ? "interrupt" : "polling");
     setProperty("TouchOn", true);
+    if (multitouch_wanted)
+        applyMode();            // the client is still there after a restart of the device
     return kIOReturnSuccess;
 }
 
@@ -768,6 +805,7 @@ void SurfaceTouchHostControllerDriver::stopTouch() {
     setDeviceEnabled(false);
     teardownDMA();
     setProperty("TouchOn", false);
+    setProperty("TouchMultitouch", false);
 }
 
 // Runs on the control loop: first start, start after wake, and restart on request or failure.
@@ -785,4 +823,133 @@ void SurfaceTouchHostControllerDriver::control(IOTimerEventSource *sender) {
             control_timer->setTimeoutMS(RETRY_DELAY_MS);
     }
     IOLockUnlock(lock);
+}
+
+#pragma mark - Multi-touch
+
+IOReturn SurfaceTouchHostControllerDriver::setClientGated(void *new_client) {
+    client = static_cast<SurfaceTouchHostControllerUserClient *>(new_client);
+    if (!client)
+        liftContacts();
+    return kIOReturnSuccess;
+}
+
+IOReturn SurfaceTouchHostControllerDriver::setMultitouchGated(void *on) {
+    if (finger_down)
+        deliverTouch(false, last_x, last_y);
+    liftContacts();
+    multitouch = on != nullptr;
+    return kIOReturnSuccess;
+}
+
+IOReturn SurfaceTouchHostControllerDriver::expectFeatureGated(void *report_id) {
+    feature_id = (UInt8)reinterpret_cast<uintptr_t>(report_id);
+    feature_size = 0;
+    feature_ready = false;
+    return kIOReturnSuccess;
+}
+
+void SurfaceTouchHostControllerDriver::liftContacts() {
+    if (!last_contacts.count)
+        return;
+    for (UInt8 i = 0; i < last_contacts.count; i++)
+        last_contacts.contacts[i].touching = 0;
+    if (touch_device)
+        touch_device->sendContacts(&last_contacts);
+    last_contacts.count = 0;
+}
+
+IOReturn SurfaceTouchHostControllerDriver::sendContactsGated(void *contacts) {
+    if (!streaming || !multitouch || !touch_device)
+        return kIOReturnNotReady;
+    const THCContacts *c = static_cast<const THCContacts *>(contacts);
+    if (!c->count)
+        return kIOReturnSuccess;
+    IOReturn ret = touch_device->sendContacts(c);
+    last_contacts_ms = elapsedMs();
+    last_contacts.count = 0;
+    for (UInt8 i = 0; i < c->count; i++)
+        if (c->contacts[i].touching)
+            last_contacts.contacts[last_contacts.count++] = c->contacts[i];
+    return ret;
+}
+
+// Sends the wanted mode to the touch device. With the lock held.
+IOReturn SurfaceTouchHostControllerDriver::applyMode() {
+    if (!streaming)
+        return kIOReturnNotReady;
+    const bool on = multitouch_wanted;
+    // Stop using single touch reports before the switch, and raw ones after it.
+    if (on)
+        work_loop->runAction(OSMemberFunctionCast(IOWorkLoop::Action, this, &SurfaceTouchHostControllerDriver::setMultitouchGated), this, this);
+    const UInt8 report[2] = { MODE_REPORT, (UInt8)(on ? 1 : 0) };
+    IOReturn ret = sendMessage(SEND_SET_FEATURE, report, sizeof(report));
+    if (!on || ret != kIOReturnSuccess)
+        work_loop->runAction(OSMemberFunctionCast(IOWorkLoop::Action, this, &SurfaceTouchHostControllerDriver::setMultitouchGated), this, nullptr);
+    setProperty("TouchMultitouch", on && ret == kIOReturnSuccess);
+    return ret;
+}
+
+bool SurfaceTouchHostControllerDriver::attachClient(SurfaceTouchHostControllerUserClient *new_client) {
+    IOLockLock(lock);
+    const bool ok = !client;
+    if (ok)
+        work_loop->runAction(OSMemberFunctionCast(IOWorkLoop::Action, this, &SurfaceTouchHostControllerDriver::setClientGated), this, new_client);
+    IOLockUnlock(lock);
+    return ok;
+}
+
+void SurfaceTouchHostControllerDriver::detachClient(SurfaceTouchHostControllerUserClient *old_client) {
+    IOLockLock(lock);
+    if (client == old_client) {
+        const bool was_on = multitouch_wanted;
+        multitouch_wanted = false;
+        work_loop->runAction(OSMemberFunctionCast(IOWorkLoop::Action, this, &SurfaceTouchHostControllerDriver::setClientGated), this, nullptr);
+        if (was_on)
+            applyMode();
+    }
+    IOLockUnlock(lock);
+}
+
+IOReturn SurfaceTouchHostControllerDriver::getInfo(THCInfo *info) {
+    IOLockLock(lock);
+    info->interface_version = kTHCInterfaceVersion;
+    info->vendor = devcfg[7] & 0xffff;
+    info->product = devcfg[7] >> 16;
+    info->max_report_size = ((devcfg[2] & 0x3fff) + 1) << 6;
+    const bool ready = streaming;
+    IOLockUnlock(lock);
+    return ready ? kIOReturnSuccess : kIOReturnNotReady;
+}
+
+IOReturn SurfaceTouchHostControllerDriver::setMultitouch(bool on) {
+    IOLockLock(lock);
+    multitouch_wanted = on;
+    IOReturn ret = applyMode();
+    IOLockUnlock(lock);
+    return ret;
+}
+
+IOReturn SurfaceTouchHostControllerDriver::getFeature(UInt8 report_id, UInt8 *data, UInt32 *size) {
+    IOLockLock(lock);
+    IOReturn ret = kIOReturnNotReady;
+    if (streaming) {
+        work_loop->runAction(OSMemberFunctionCast(IOWorkLoop::Action, this, &SurfaceTouchHostControllerDriver::expectFeatureGated), this, reinterpret_cast<void *>((uintptr_t)report_id));
+        ret = sendMessage(SEND_GET_FEATURE, &report_id, sizeof(report_id));
+        for (int i = 0; i < 1000 && ret == kIOReturnSuccess && !feature_ready; i++)
+            IOSleep(1);
+        if (ret == kIOReturnSuccess && !feature_ready)
+            ret = kIOReturnTimeout;
+    }
+    if (ret == kIOReturnSuccess) {
+        if (*size > feature_size)
+            *size = feature_size;
+        memcpy(data, feature, *size);
+    }
+    IOLockUnlock(lock);
+    return ret;
+}
+
+IOReturn SurfaceTouchHostControllerDriver::sendContacts(const THCContacts *contacts) {
+    return work_loop->runAction(OSMemberFunctionCast(IOWorkLoop::Action, this, &SurfaceTouchHostControllerDriver::sendContactsGated), this, const_cast<THCContacts *>(contacts));
 }

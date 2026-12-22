@@ -2,7 +2,7 @@
 //  SurfaceTouchHostControllerDevice.hpp
 //  BigSurface
 //
-//  The touchscreen as a one-finger HID touch screen. SurfaceTouchscreenHIDEventDriver
+//  The touchscreen as a HID touch screen with up to 10 fingers. SurfaceTouchscreenHIDEventDriver
 //  (BigSurfaceHIDDriver) matches it and turns its reports into pointer events.
 //
 
@@ -13,26 +13,32 @@
 #include <IOKit/hid/IOHIDDevice.h>
 
 #include "../helpers.hpp"
+#include "SurfaceTouchHostControllerShared.h"
 
 #define THC_HID_TOUCH_REPORT        0x40
 #define THC_HID_MAX_COUNT_REPORT    0x41
 
-struct __attribute__((packed)) THCTouchReport {
-    UInt8  report_id;
+struct __attribute__((packed)) THCFinger {
     UInt8  tip:1;
     UInt8  contact_id:7;
-    UInt16 x;       // 0-32767
-    UInt16 y;       // 0-32767
-    UInt8  contact_count;
+    UInt16 x;       // 0-kTHCMaxPosition
+    UInt16 y;
 };
-static_assert(sizeof(THCTouchReport) == 7, "THCTouchReport must be 7 bytes");
+
+struct __attribute__((packed)) THCTouchReport {
+    UInt8     report_id;
+    THCFinger fingers[kTHCMaxContacts];
+    UInt8     contact_count;
+};
+static_assert(sizeof(THCTouchReport) == 2 + 5 * kTHCMaxContacts, "unexpected THCTouchReport size");
 
 class EXPORT SurfaceTouchHostControllerDevice : public IOHIDDevice {
     OSDeclareDefaultStructors(SurfaceTouchHostControllerDevice)
 
 public:
     void setIdentity(UInt16 vendor, UInt16 product, UInt32 version);
-    IOReturn sendTouch(bool tip, UInt16 x, UInt16 y);
+    // Lifted fingers have to be included once, with touching = 0.
+    IOReturn sendContacts(const THCContacts *contacts);
 
     bool handleStart(IOService *provider) override;
     void free() override;
