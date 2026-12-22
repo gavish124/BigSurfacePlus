@@ -82,5 +82,10 @@ jobs:
           2. For two-finger scrolling, pinching, other gestures and the Surface Pen, unzip \`surface-touchd-$V.zip\` and follow the \`README.txt\` in it.
 
           The pen has hover, pressure and the side button; its eraser end does not erase. Touch and pen are not tested with sleep.
+
+          **New in 1.0.1**
+          - On some startups the power and volume buttons did not work. The driver now checks every few seconds that they are armed, and arms them again if not.
+          - Switching off one button's interrupt also switched off others that share its register. Fixed.
+          - \`surface-touchd\` has not changed since 1.0.0, only the number in its name.
           END
           gh release create "v$V" --draft --target "$GITHUB_SHA" --title "BigSurfacePlus $V" --notes-file notes.md dist/*

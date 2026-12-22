@@ -163,6 +163,12 @@ bool SurfaceButtonDriver::start(IOService *provider) {
     work_loop->addEventSource(interrupt_source[POWER_BUTTON_IDX]);
     work_loop->addEventSource(interrupt_source[VOLUME_UP_BUTTON_IDX]);
     work_loop->addEventSource(interrupt_source[VOLUME_DOWN_BUTTON_IDX]);
+
+    check_timer = IOTimerEventSource::timerEventSource(this, OSMemberFunctionCast(IOTimerEventSource::Action, this, &SurfaceButtonDriver::checkInterrupts));
+    if (!check_timer || work_loop->addEventSource(check_timer) != kIOReturnSuccess) {
+        LOG("Could not create the button check timer");
+        goto exit;
+    }
     
     button_device = OSTypeAlloc(SurfaceButtonDevice);
     if (!button_device || !button_device->init() || !button_device->attach(this) || !button_device->start(this)) {
@@ -191,6 +197,7 @@ IOReturn SurfaceButtonDriver::setPowerState(unsigned long whichState, IOService 
         return kIOReturnInvalid;
     if (whichState == 0) {
         if (awake) {
+            check_timer->cancelTimeout();
             stopInterrupt(POWER_BUTTON_IDX);
             stopInterrupt(VOLUME_UP_BUTTON_IDX);
             stopInterrupt(VOLUME_DOWN_BUTTON_IDX);
@@ -204,6 +211,7 @@ IOReturn SurfaceButtonDriver::setPowerState(unsigned long whichState, IOService 
             startInterrupt(POWER_BUTTON_IDX);
             startInterrupt(VOLUME_UP_BUTTON_IDX);
             startInterrupt(VOLUME_DOWN_BUTTON_IDX);
+            check_timer->setTimeoutMS(BTN_CHECK_MS);
             DBG_LOG("Woke up");
         }
     }
@@ -247,7 +255,44 @@ void SurfaceButtonDriver::stopInterrupt(int source) {
     is_interrupt_started[source] = false;
 }
 
+// Runs on the work loop, like the button handlers.
+void SurfaceButtonDriver::checkInterrupts(IOTimerEventSource* timer) {
+    if (!awake)
+        return;
+
+    bool confirm = false;
+    for (int i = 0; i < BTN_CNT; i++) {
+        if (!is_interrupt_started[i])
+            continue;
+
+        UInt32 faults = gpio_controller->checkInterrupt(gpio_pin[i]) & ~fault_ignored[i];
+        UInt32 lasting = faults & fault_seen[i];
+        fault_seen[i] = faults;
+        if (!lasting) {
+            confirm |= faults != 0;     // a button may just be in use, look again
+            continue;
+        }
+
+        gpio_controller->repairInterrupt(gpio_pin[i], lasting);
+        // An undelivered press shows up again until its handler has run, the others are gone at once
+        fault_ignored[i] |= gpio_controller->checkInterrupt(gpio_pin[i]) & lasting & ~VoodooGPIO::kPinUndelivered;
+        fault_seen[i] = 0;
+
+        // Its release may have been lost, do not leave it pressed
+        if (lasting != VoodooGPIO::kPinUndelivered && btn_status[i]) {
+            btn_status[i] = false;
+            button_device->simulateKeyboardEvent(BTN_CMD_PAGE[i], BTN_CMD[i], false);
+        }
+    }
+    timer->setTimeoutMS(confirm ? BTN_CONFIRM_MS : BTN_CHECK_MS);
+}
+
 void SurfaceButtonDriver::releaseResources() {
+    if (check_timer) {
+        check_timer->cancelTimeout();
+        work_loop->removeEventSource(check_timer);
+        OSSafeReleaseNULL(check_timer);
+    }
     if (interrupt_source[POWER_BUTTON_IDX]) {
         stopInterrupt(POWER_BUTTON_IDX);
         work_loop->removeEventSource(interrupt_source[POWER_BUTTON_IDX]);

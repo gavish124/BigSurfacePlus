@@ -10,6 +10,7 @@
 #define SurfaceButtonDriver_hpp
 
 #include <IOKit/acpi/IOACPIPlatformDevice.h>
+#include <IOKit/IOTimerEventSource.h>
 
 #include "../../../Dependencies/VoodooGPIO/VoodooGPIO/VoodooGPIO.hpp"
 #include "../../../Dependencies/VoodooSerial/VoodooSerial/ACPIParser/VoodooACPIResourcesParser.hpp"
@@ -17,6 +18,9 @@
 #include "SurfaceButtonDevice.hpp"
 
 #define BTN_CNT 3
+
+#define BTN_CHECK_MS    5000    // how often to check that the button interrupts are still armed
+#define BTN_CONFIRM_MS  200     // a fault counts only if it is still there after this time
 
 #define POWER_BUTTON_IDX        0
 #define VOLUME_UP_BUTTON_IDX    1
@@ -41,6 +45,13 @@ private:
     int     gpio_irq[BTN_CNT] = {0,0,0};
     UInt16  gpio_pin[BTN_CNT] = {0,0,0};
     bool    awake {false};    
+
+    // On some startups no button interrupt arrived at all, so check and repair them
+    IOTimerEventSource*     check_timer {nullptr};
+    UInt32  fault_seen[BTN_CNT] = {0,0,0};      // found by the last check
+    UInt32  fault_ignored[BTN_CNT] = {0,0,0};   // a repair did not help, do not try again
+
+    void checkInterrupts(IOTimerEventSource* timer);
     
     void startInterrupt(int source);
     
