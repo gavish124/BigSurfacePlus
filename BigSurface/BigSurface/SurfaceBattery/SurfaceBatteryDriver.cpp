@@ -88,6 +88,7 @@ void SurfaceBatteryDriver::updateBatteryStatus(IOInterruptEventSource *sender, i
     } else
         power_connected = BatteryManager::getShared()->updateAdapterStatus(1, psr);
     BatteryManager::getShared()->externalPowerNotify(power_connected);
+    applyPerformanceMode();
     
     if (nub->getBatteryConnection(1, &connected) != kIOReturnSuccess) {
         LOG("Failed to get battery connection status from SSH!");
@@ -251,7 +252,19 @@ bool SurfaceBatteryDriver::start(IOService *provider) {
         goto exit;
     }
     work_loop->addEventSource(timer);
-    
+
+    {
+        OSNumber *t = OSDynamicCast(OSNumber, getProperty("ThermalTarget"));
+        thermal_target = t ? t->unsigned32BitValue() : THERMAL_TARGET_DEFAULT;
+    }
+    if (thermal_target) {
+        thermal_timer = IOTimerEventSource::timerEventSource(this, OSMemberFunctionCast(IOTimerEventSource::Action, this, &SurfaceBatteryDriver::thermalTick));
+        if (thermal_timer)
+            work_loop->addEventSource(thermal_timer);
+        else
+            LOG("Could not create thermal timer!");
+    }
+
     update_bix = IOInterruptEventSource::interruptEventSource(this, OSMemberFunctionCast(IOInterruptEventAction, this, &SurfaceBatteryDriver::updateBatteryInformation));
     update_bst = IOInterruptEventSource::interruptEventSource(this, OSMemberFunctionCast(IOInterruptEventAction, this, &SurfaceBatteryDriver::updateBatteryStatus));
     if (!update_bix || !update_bst) {
@@ -352,6 +365,12 @@ void SurfaceBatteryDriver::releaseResources() {
         work_loop->removeEventSource(timer);
         OSSafeReleaseNULL(timer);
     }
+    if (thermal_timer) {
+        thermal_timer->cancelTimeout();
+        thermal_timer->disable();
+        work_loop->removeEventSource(thermal_timer);
+        OSSafeReleaseNULL(thermal_timer);
+    }
     if (update_bix) {
         update_bix->disable();
         work_loop->removeEventSource(update_bix);
@@ -380,6 +399,15 @@ IOReturn SurfaceBatteryDriver::setProperties(OSObject *props) {
                     LOG("Set performance mode to %d", m);
                     if (nub->setPerformanceMode(m) != kIOReturnSuccess)
                         LOG("Set performance mode failed!");
+                    else
+                        perf_sent = m;
+                }
+            } else if (key->isEqualTo("LowPowerMode")) {
+                OSBoolean *lpm = OSDynamicCast(OSBoolean, dict->getObject(key));
+                if (lpm) {
+                    low_power = lpm->isTrue();
+                    setProperty("LowPowerMode", low_power);
+                    applyPerformanceMode();
                 }
             }
         }
@@ -397,6 +425,10 @@ IOReturn SurfaceBatteryDriver::setPowerState(unsigned long whichState, IOService
             bat_missing = false;
             timer->cancelTimeout();
             timer->disable();
+            if (thermal_timer) {
+                thermal_timer->cancelTimeout();
+                thermal_timer->disable();
+            }
             update_bix->disable();
             update_bst->disable();
             DBG_LOG("Going to sleep");
@@ -412,14 +444,90 @@ IOReturn SurfaceBatteryDriver::setPowerState(unsigned long whichState, IOService
             clock_get_uptime(&last_update);
             updateBatteryStatus(nullptr, 0);
             
-            OSNumber *mode = OSDynamicCast(OSNumber, getProperty("PerformanceMode"));
-            if (mode) {
-                UInt32 m = mode->unsigned32BitValue();
-                if (nub->setPerformanceMode(m) != kIOReturnSuccess)
-                    LOG("Set performance mode failed!");
+            perf_sent = 0;      // the EC may have reset it; always resend after wake
+            applyPerformanceMode();
+            if (thermal_timer) {
+                thermal_timer->enable();
+                thermal_timer->setTimeoutMS(THERMAL_TICK_MS);
             }
             DBG_LOG("Woke up");
         }
     }
     return kIOPMAckImplied;
+}
+
+void SurfaceBatteryDriver::applyPerformanceMode() {
+    OSNumber *base = OSDynamicCast(OSNumber, getProperty("PerformanceMode"));
+    UInt32 m = base ? base->unsigned32BitValue() : 1;
+    if (low_power && !power_connected)
+        m = 2;      // Battery Saver, valid only on battery (BigSurface README)
+    if (m == perf_sent)
+        return;
+    if (nub->setPerformanceMode(m) != kIOReturnSuccess) {
+        LOG("Set performance mode %d failed!", m);
+        return;
+    }
+    perf_sent = m;
+    setProperty("PerformanceModeActive", (unsigned long long)m, 32);
+}
+
+static inline UInt64 rdmsr64(UInt32 msr) {
+    UInt32 lo, hi;
+    __asm__ volatile("rdmsr" : "=a"(lo), "=d"(hi) : "c"(msr));
+    return ((UInt64)hi << 32) | lo;
+}
+
+static inline void wrmsr64(UInt32 msr, UInt64 v) {
+    __asm__ volatile("wrmsr" :: "a"((UInt32)v), "d"((UInt32)(v >> 32)), "c"(msr));
+}
+
+void SurfaceBatteryDriver::thermalTick(IOTimerEventSource *sender) {
+    // Hottest valid SAM board sensor (raw, unit guessed as 0.1 K).
+    UInt16 hot = 0;
+    for (UInt8 i = 1; i <= 8; i++) {
+        UInt16 v = 0;
+        if (nub->getThermalSensor(i, &v) == kIOReturnSuccess && v > 2500 && v < 4000 && v > hot)
+            hot = v;
+    }
+
+    if (hot) {
+        UInt64 msr = rdmsr64(0x610);
+        if (!pl1_max) {
+            UInt32 pu = (UInt32)(rdmsr64(0x606) & 0xf);
+            pl1_upw = 1u << pu;
+            pl1_max = (UInt32)(msr & 0x7fff);
+            pl1_cur = pl1_max;
+            setProperty("ThermalPL1Boot", (unsigned long long)(pl1_max / pl1_upw), 32);
+        }
+        UInt32 pl1_min = THERMAL_PL1_MIN_W * pl1_upw;
+        UInt32 next = pl1_cur;
+        // Measured: the EC refreshes these sensors only every 15-20 s, and a PL1 cut
+        // shows up in them about a minute later. Act once per new reading (or every
+        // THERMAL_FORCE_TICKS ticks), and do not cut again while the reading is already falling.
+        bool fresh = (hot != thermal_last);
+        thermal_last = hot;
+        if (fresh || ++thermal_idle_ticks >= THERMAL_FORCE_TICKS) {
+            thermal_idle_ticks = 0;
+            bool falling = thermal_prev && hot < thermal_prev;
+            if (hot >= thermal_target && !falling) {
+                UInt32 cut = (1 + (hot - thermal_target) / THERMAL_DOWN_DIV) * pl1_upw;
+                next = (pl1_cur > pl1_min + cut) ? pl1_cur - cut : pl1_min;
+            } else if (hot + THERMAL_UP_BAND <= thermal_target) {
+                next = (pl1_cur + pl1_upw < pl1_max) ? pl1_cur + pl1_upw : pl1_max;
+            }
+            thermal_prev = hot;
+        }
+
+        // Also rewrite when someone else changed PL1 behind our back.
+        if (next != pl1_cur || (UInt32)(msr & 0x7fff) != next) {
+            pl1_cur = next;
+            msr = (msr & ~0x7fffULL) | pl1_cur;
+            wrmsr64(0x610, msr);
+        }
+        setProperty("ThermalHot", (unsigned long long)hot, 32);
+        setProperty("ThermalPL1", (unsigned long long)(pl1_cur / pl1_upw), 32);
+    }
+
+    if (awake && thermal_timer)
+        thermal_timer->setTimeoutMS(THERMAL_TICK_MS);
 }

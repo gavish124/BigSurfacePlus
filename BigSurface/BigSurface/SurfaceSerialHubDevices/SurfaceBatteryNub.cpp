@@ -170,6 +170,10 @@ IOReturn SurfaceBatteryNub::getAdaptorStatus(UInt32 *psr) {
     return ssh->getResponse(SSH_TC_BAT, SSH_TID_PRIMARY, 0x01, SSH_CID_BAT_PSR, nullptr, 0, true, reinterpret_cast<UInt8 *>(psr), 4);
 }
 
+IOReturn SurfaceBatteryNub::getThermalSensor(UInt8 id, UInt16 *value) {
+    return ssh->getResponse(SSH_TC_TMP, SSH_TID_PRIMARY, id, SSH_CID_TMP_SENSOR, nullptr, 0, true, reinterpret_cast<UInt8 *>(value), 2);
+}
+
 IOReturn SurfaceBatteryNub::setPerformanceMode(UInt32 mode) {
     if (!ssh->sendCommand(SSH_TC_TMP, SSH_TID_PRIMARY, 0, SSH_CID_TMP_SET_PERF, reinterpret_cast<UInt8 *>(&mode), 4, true))
         return kIOReturnError;

@@ -61,7 +61,12 @@ public:
     IOReturn getAdaptorStatus(UInt32 *psr);
     
     IOReturn setPerformanceMode(UInt32 mode);
-    
+
+    /*
+     * Raw value of SAM thermal sensor id (1-8). Unit guessed as 0.1 K.
+     */
+    IOReturn getThermalSensor(UInt8 id, UInt16 *value);
+
 private:
     SurfaceSerialHubDriver* ssh {nullptr};
     OSObject*               target {nullptr};
