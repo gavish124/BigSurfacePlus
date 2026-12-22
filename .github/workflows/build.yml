@@ -1,14 +1,20 @@
 name: Build
 
 # Every push to dev builds the kext and the touch daemon; the zips are on the run's page.
-# Pushing a tag like v1.2.0 also creates a draft release with them. Nobody sees a draft until
-# it is published by hand.
+#
+# To make a release: set the number in Scripts/version.txt and push, then open Actions > Build >
+# Run workflow, tick "Make a draft release" and run it. The draft appears on the Releases page.
+# Nobody else sees it until it is published there; publishing also creates the tag.
 on:
   push:
     branches: [dev]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Make a draft release
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,6 +23,8 @@ jobs:
   build:
     runs-on: macos-26-intel
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.collect.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,19 +39,22 @@ jobs:
           TouchDaemon/package.sh
 
       - name: Collect the zips
+        id: collect
         run: |
+          V=$(cat Scripts/version.txt)
           mkdir dist
-          cp build/BigSurface-*.zip TouchDaemon/build/surface-touchd-*.zip dist/
-          cd dist && shasum -a 256 *.zip | tee SHA256SUMS.txt
+          cp "build/BigSurface-$V.zip" "TouchDaemon/build/surface-touchd-$V.zip" dist/
+          (cd dist && shasum -a 256 *.zip | tee SHA256SUMS.txt)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: BigSurfacePlus-${{ github.sha }}
+          name: BigSurfacePlus-test-build-${{ github.run_number }}
           path: dist/
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' && inputs.release
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -51,21 +62,25 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: BigSurfacePlus-${{ github.sha }}
+          name: BigSurfacePlus-test-build-${{ github.run_number }}
           path: dist
 
       - name: Create a draft release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          V: ${{ needs.build.outputs.version }}
         run: |
-          cat > notes.md <<'END'
-          **Surface Pro 9 (Intel).** Only tested on that model.
+          if gh release view "v$V" > /dev/null 2>&1; then
+            echo "::error::There is already a release v$V. Delete it, or change Scripts/version.txt."
+            exit 1
+          fi
+          cat > notes.md <<END
+          For the **Surface Pro 9 (Intel)**. Only tested on that model.
 
-          1. Replace `BigSurface.kext` on your EFI with the one from `BigSurface-<version>.zip` and restart. One finger works on the touchscreen from here on.
-          2. For two-finger scrolling, pinching and other gestures, unzip `surface-touchd-<version>.zip` and follow the `README.txt` in it.
+          1. Replace \`BigSurface.kext\` on your EFI with the one from \`BigSurface-$V.zip\` and restart. One finger works on the touchscreen from here on.
+          2. For two-finger scrolling, pinching and other gestures, unzip \`surface-touchd-$V.zip\` and follow the \`README.txt\` in it.
 
           The pen does not work yet, and touch is not tested with sleep.
           END
-          gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file notes.md dist/*
+          gh release create "v$V" --draft --target "$GITHUB_SHA" --title "BigSurfacePlus $V" --notes-file notes.md dist/*

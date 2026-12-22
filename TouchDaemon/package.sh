@@ -1,8 +1,7 @@
 #!/bin/zsh
 # Makes build/surface-touchd-<version>.zip for a GitHub release. Run build.sh first.
 set -e
-VERSION=1.0
-cd ${0:a:h}; N=surface-touchd-$VERSION; D=build/$N
+cd ${0:a:h}; VERSION=$(<../Scripts/version.txt); N=surface-touchd-$VERSION; D=build/$N
 [ build/surface-touchd -nt touchd.cpp ] && [ build/surface-touchd -nt output.hpp ] || { echo "Run build.sh first."; exit 1; }
 rm -rf $D $D.zip; mkdir -p $D/licenses
 cp build/surface-touchd install.sh local.surface-touchd.plist $D/

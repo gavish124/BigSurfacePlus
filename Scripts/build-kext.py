@@ -5,7 +5,7 @@
     python3 Scripts/build-kext.py [--zip]
 
 The result is build/kext/BigSurface.kext with the helper kexts in its PlugIns folder.
---zip also makes build/BigSurface-<version>.zip for a release.
+--zip also makes build/BigSurface-<release>.zip, with the release number from Scripts/version.txt.
 The first run downloads the headers of Lilu and VirtualSMC into build/kext-deps.
 """
 import os, plistlib, shutil, subprocess, sys
@@ -15,7 +15,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / 'build'
 DEPS, OBJ, PARTS, OUT = BUILD / 'kext-deps', BUILD / 'kext-obj', BUILD / 'kext-parts', BUILD / 'kext'
-VERSION = '1.2.0'
+# The kext's own version. BigSurfaceHIDDriver only loads with BigSurface 1.1 or later, so this must not
+# go below that, whatever the release is called.
+KEXT_VERSION = '1.2.0'
+RELEASE = (ROOT / 'Scripts/version.txt').read_text().strip()
 PINS = {
     'Lilu': ('https://github.com/acidanthera/Lilu.git', 'e4748cc081bf060302c7d3c44a643ce1d11b7e1d'),              # 1.7.2
     'VirtualSMC': ('https://github.com/acidanthera/VirtualSMC.git', 'b15991dd87e36a102bf159ea56490e3126245590'),  # 1.3.8
@@ -32,7 +35,7 @@ def kexts():
         ('VoodooGPIO', 'org.coolstar.VoodooGPIO', '1.2.0', d / 'VoodooGPIO/VoodooGPIO', []),
         ('VoodooSerial', 'com.xavier.VoodooSerial', '1.2', d / 'VoodooSerial/VoodooSerial', []),
         ('VoodooInput', 'me.kishorprins.VoodooInput', '1.1.3', d / 'VoodooInput/VoodooInput', []),
-        ('BigSurface', 'com.xavier.BigSurface', VERSION, main, [DEPS / 'Lilu/Lilu', DEPS / 'VirtualSMC']),
+        ('BigSurface', 'com.xavier.BigSurface', KEXT_VERSION, main, [DEPS / 'Lilu/Lilu', DEPS / 'VirtualSMC']),
         # its multitouch engine includes "../../Dependencies/VoodooInput/..." relative to this repository
         ('BigSurfaceHIDDriver', 'com.xavier.BigSurfaceHIDDriver', '1.0.0', d / 'BigSurfaceHIDDriver/BigSurfaceHIDDriver', [main]),
     ]
@@ -168,7 +171,7 @@ def main():
         shutil.copytree(PARTS / (p + '.kext'), kext / 'Contents/PlugIns' / (p + '.kext'))
     print('Done:', kext)
     if '--zip' in sys.argv:
-        archive = BUILD / ('BigSurface-%s.zip' % VERSION)
+        archive = BUILD / ('BigSurface-%s.zip' % RELEASE)
         archive.unlink(missing_ok=True)
         shutil.copy(ROOT / 'LICENSE.txt', OUT)
         run(['zip', '-qrX', archive, 'BigSurface.kext', 'LICENSE.txt'], cwd=OUT)
