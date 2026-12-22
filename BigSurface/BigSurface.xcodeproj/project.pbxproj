@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		25F1D0602EE7A10000C52A01 /* SurfaceTouchHostControllerDevice.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25F1D0202EE7A10000C52A01 /* SurfaceTouchHostControllerDevice.cpp */; };
+		25F1D0702EE7A10000C52A01 /* SurfaceTouchHostControllerDevice.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D0302EE7A10000C52A01 /* SurfaceTouchHostControllerDevice.hpp */; };
+		25F1D0802EE7A10000C52A01 /* SurfaceTouchHostControllerDriver.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25F1D0402EE7A10000C52A01 /* SurfaceTouchHostControllerDriver.cpp */; };
+		25F1D0902EE7A10000C52A01 /* SurfaceTouchHostControllerDriver.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D0502EE7A10000C52A01 /* SurfaceTouchHostControllerDriver.hpp */; };
 		2518A2F62734F6AA00B0D631 /* SurfaceAmbientLightSensorDriver.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2518A2F32734F6AA00B0D631 /* SurfaceAmbientLightSensorDriver.hpp */; };
 		2518A2F72734F6AA00B0D631 /* SurfaceAmbientLightSensorDriver.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2518A2F42734F6AA00B0D631 /* SurfaceAmbientLightSensorDriver.cpp */; };
 		2518A2F82734F6AA00B0D631 /* APDS9960Constants.h in Headers */ = {isa = PBXBuildFile; fileRef = 2518A2F52734F6AA00B0D631 /* APDS9960Constants.h */; };
@@ -113,6 +117,10 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		25F1D0202EE7A10000C52A01 /* SurfaceTouchHostControllerDevice.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceTouchHostControllerDevice.cpp; sourceTree = "<group>"; };
+		25F1D0302EE7A10000C52A01 /* SurfaceTouchHostControllerDevice.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SurfaceTouchHostControllerDevice.hpp; sourceTree = "<group>"; };
+		25F1D0402EE7A10000C52A01 /* SurfaceTouchHostControllerDriver.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceTouchHostControllerDriver.cpp; sourceTree = "<group>"; };
+		25F1D0502EE7A10000C52A01 /* SurfaceTouchHostControllerDriver.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SurfaceTouchHostControllerDriver.hpp; sourceTree = "<group>"; };
 		2518A2F32734F6AA00B0D631 /* SurfaceAmbientLightSensorDriver.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SurfaceAmbientLightSensorDriver.hpp; sourceTree = "<group>"; };
 		2518A2F42734F6AA00B0D631 /* SurfaceAmbientLightSensorDriver.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceAmbientLightSensorDriver.cpp; sourceTree = "<group>"; };
 		2518A2F52734F6AA00B0D631 /* APDS9960Constants.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = APDS9960Constants.h; sourceTree = "<group>"; };
@@ -215,6 +223,17 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		25F1D0102EE7A10000C52A01 /* SurfaceTouchHostController */ = {
+			isa = PBXGroup;
+			children = (
+				25F1D0202EE7A10000C52A01 /* SurfaceTouchHostControllerDevice.cpp */,
+				25F1D0302EE7A10000C52A01 /* SurfaceTouchHostControllerDevice.hpp */,
+				25F1D0402EE7A10000C52A01 /* SurfaceTouchHostControllerDriver.cpp */,
+				25F1D0502EE7A10000C52A01 /* SurfaceTouchHostControllerDriver.hpp */,
+			);
+			path = SurfaceTouchHostController;
+			sourceTree = "<group>";
+		};
 		2518A2F22734F6AA00B0D631 /* SurfaceAmbientLightSensor */ = {
 			isa = PBXGroup;
 			children = (
@@ -269,6 +288,7 @@
 				25DBA9762836A78900459629 /* SurfaceSerialHubDevices */,
 				2597316F2738B01F00A7F7C1 /* SurfaceBattery */,
 				25E5B4C52991ACE7007F21D4 /* SurfaceManagementEngine */,
+				25F1D0102EE7A10000C52A01 /* SurfaceTouchHostController */,
 				25506BA929929D7A007F59BF /* helpers.hpp */,
 				25B97E43260BA33B00657C76 /* Info.plist */,
 			);
@@ -507,6 +527,8 @@
 				259040EC26FC0BB200D605D0 /* HIDReport.hpp in Headers */,
 				25E5B4CB2991ACE7007F21D4 /* SurfaceManagementEngineClient.hpp in Headers */,
 				259040EA26FC065400D605D0 /* SurfaceButtonDevice.hpp in Headers */,
+				25F1D0702EE7A10000C52A01 /* SurfaceTouchHostControllerDevice.hpp in Headers */,
+				25F1D0902EE7A10000C52A01 /* SurfaceTouchHostControllerDriver.hpp in Headers */,
 				25E5B4CD2991ACE7007F21D4 /* SurfaceManagementEngineDriver.hpp in Headers */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -669,6 +691,8 @@
 				25C8D7EC27359FCD00F58956 /* SurfaceSerialHubDriver.cpp in Sources */,
 				25D9072A2736E2B2006D799F /* AmbientLightValue.cpp in Sources */,
 				259040E926FC065400D605D0 /* SurfaceButtonDevice.cpp in Sources */,
+				25F1D0602EE7A10000C52A01 /* SurfaceTouchHostControllerDevice.cpp in Sources */,
+				25F1D0802EE7A10000C52A01 /* SurfaceTouchHostControllerDriver.cpp in Sources */,
 				2518A2F72734F6AA00B0D631 /* SurfaceAmbientLightSensorDriver.cpp in Sources */,
 				259731822738B01F00A7F7C1 /* SurfaceBattery.cpp in Sources */,
 				25E5B4CC2991ACE7007F21D4 /* SurfaceManagementEngineDriver.cpp in Sources */,

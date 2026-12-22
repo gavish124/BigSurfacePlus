@@ -1,0 +1,116 @@
+//
+//  SurfaceTouchHostControllerDevice.cpp
+//  BigSurface
+//
+
+#include "SurfaceTouchHostControllerDevice.hpp"
+
+#define super IOHIDDevice
+OSDefineMetaClassAndStructors(SurfaceTouchHostControllerDevice, IOHIDDevice)
+
+static const UInt8 touch_descriptor[] = {
+    0x05, 0x0D,        // Usage Page (Digitizer)
+    0x09, 0x04,        // Usage (Touch Screen)
+    0xA1, 0x01,        // Collection (Application)
+    0x85, THC_HID_TOUCH_REPORT,
+    0x09, 0x22,        //   Usage (Finger)
+    0xA1, 0x02,        //   Collection (Logical)
+    0x09, 0x42,        //     Usage (Tip Switch)
+    0x15, 0x00,        //     Logical Minimum (0)
+    0x25, 0x01,        //     Logical Maximum (1)
+    0x75, 0x01,        //     Report Size (1)
+    0x95, 0x01,        //     Report Count (1)
+    0x81, 0x02,        //     Input (Variable)
+    0x09, 0x51,        //     Usage (Contact Identifier)
+    0x25, 0x7F,        //     Logical Maximum (127)
+    0x75, 0x07,        //     Report Size (7)
+    0x81, 0x02,        //     Input (Variable)
+    0x05, 0x01,        //     Usage Page (Generic Desktop)
+    0x75, 0x10,        //     Report Size (16)
+    0x55, 0x0E,        //     Unit Exponent (-2)
+    0x65, 0x11,        //     Unit (Centimeter)
+    0x35, 0x00,        //     Physical Minimum (0)
+    0x26, 0xFF, 0x7F,  //     Logical Maximum (32767)
+    0x09, 0x30,        //     Usage (X)
+    0x46, 0xAB, 0x0A,  //     Physical Maximum (2731), from the screen's own descriptor
+    0x81, 0x02,        //     Input (Variable)
+    0x09, 0x31,        //     Usage (Y)
+    0x46, 0x10, 0x07,  //     Physical Maximum (1808)
+    0x81, 0x02,        //     Input (Variable)
+    0xC0,              //   End Collection
+    0x05, 0x0D,        //   Usage Page (Digitizer)
+    0x65, 0x00,        //   Unit (None)
+    0x55, 0x00,        //   Unit Exponent (0)
+    0x45, 0x00,        //   Physical Maximum (0)
+    0x25, 0x01,        //   Logical Maximum (1)
+    0x75, 0x08,        //   Report Size (8)
+    0x95, 0x01,        //   Report Count (1)
+    0x09, 0x54,        //   Usage (Contact Count)
+    0x81, 0x02,        //   Input (Variable)
+    0x85, THC_HID_MAX_COUNT_REPORT,
+    0x09, 0x55,        //   Usage (Contact Count Maximum)
+    0xB1, 0x02,        //   Feature (Variable)
+    0xC0               // End Collection
+};
+
+void SurfaceTouchHostControllerDevice::setIdentity(UInt16 vendor, UInt16 product, UInt32 version) {
+    vendor_id = vendor;
+    product_id = product;
+    version_number = version;
+}
+
+bool SurfaceTouchHostControllerDevice::handleStart(IOService *provider) {
+    if (!super::handleStart(provider))
+        return false;
+    buffer = IOBufferMemoryDescriptor::withCapacity(sizeof(THCTouchReport), kIODirectionNone);
+    if (!buffer)
+        return false;
+    setProperty("MaxContactCount", 1, 32);
+    setProperty("Built-In", kOSBooleanTrue);
+    setProperty("HIDDefaultBehavior", kOSBooleanTrue);
+    return true;
+}
+
+void SurfaceTouchHostControllerDevice::free() {
+    OSSafeReleaseNULL(buffer);
+    super::free();
+}
+
+IOReturn SurfaceTouchHostControllerDevice::sendTouch(bool tip, UInt16 x, UInt16 y) {
+    if (!buffer || isInactive())
+        return kIOReturnNotReady;
+    THCTouchReport r = {};
+    r.report_id = THC_HID_TOUCH_REPORT;
+    r.tip = tip;
+    r.contact_id = 0;
+    r.x = x > 0x7fff ? 0x7fff : x;
+    r.y = y > 0x7fff ? 0x7fff : y;
+    r.contact_count = 1;    // also for the lift, so it is not dropped as an empty frame
+    buffer->writeBytes(0, &r, sizeof(r));
+    return handleReport(buffer);
+}
+
+IOReturn SurfaceTouchHostControllerDevice::getReport(IOMemoryDescriptor *report, IOHIDReportType type, IOOptionBits options) {
+    if (type == kIOHIDReportTypeFeature && (options & 0xff) == THC_HID_MAX_COUNT_REPORT) {
+        UInt8 data[] = { THC_HID_MAX_COUNT_REPORT, 1 };
+        report->writeBytes(0, data, sizeof(data));
+        return kIOReturnSuccess;
+    }
+    return kIOReturnUnsupported;
+}
+
+IOReturn SurfaceTouchHostControllerDevice::setReport(IOMemoryDescriptor *report, IOHIDReportType type, IOOptionBits options) {
+    return kIOReturnUnsupported;
+}
+
+IOReturn SurfaceTouchHostControllerDevice::newReportDescriptor(IOMemoryDescriptor **descriptor) const {
+    *descriptor = IOBufferMemoryDescriptor::withBytes(touch_descriptor, sizeof(touch_descriptor), kIODirectionNone);
+    return *descriptor ? kIOReturnSuccess : kIOReturnNoMemory;
+}
+
+OSString *SurfaceTouchHostControllerDevice::newTransportString() const { return OSString::withCString("SPI"); }
+OSString *SurfaceTouchHostControllerDevice::newManufacturerString() const { return OSString::withCString("Microsoft Inc."); }
+OSString *SurfaceTouchHostControllerDevice::newProductString() const { return OSString::withCString("Surface Touch Screen"); }
+OSNumber *SurfaceTouchHostControllerDevice::newVendorIDNumber() const { return OSNumber::withNumber(vendor_id, 32); }
+OSNumber *SurfaceTouchHostControllerDevice::newProductIDNumber() const { return OSNumber::withNumber(product_id, 32); }
+OSNumber *SurfaceTouchHostControllerDevice::newVersionNumber() const { return OSNumber::withNumber(version_number, 32); }
