@@ -20,12 +20,14 @@
 #define kTHCMaxContacts         10
 #define kTHCMaxFeatureSize      128
 #define kTHCMaxPosition         32767
+#define kTHCMaxPressure         4096
 
 enum {
     kTHCMethodGetInfo,          // out: struct THCInfo
     kTHCMethodSetMultitouch,    // in: scalar 0 or 1
     kTHCMethodGetFeature,       // in: scalar report ID, out: struct, the report with its ID
     kTHCMethodSendContacts,     // in: struct THCContacts
+    kTHCMethodSendPen,          // in: struct THCPen (kIOReturnUnsupported in older versions)
     kTHCMethodCount
 };
 
@@ -46,5 +48,15 @@ typedef struct __attribute__((packed)) {
     UInt8      count;           // including the ones lifted in this frame
     THCContact contacts[kTHCMaxContacts];
 } THCContacts;
+
+typedef struct __attribute__((packed)) {
+    UInt8  in_range;            // before going out of range, send one frame with touching = 0
+    UInt8  touching;
+    UInt8  button;              // side button
+    UInt8  eraser;
+    UInt16 x, y;                // 0-kTHCMaxPosition
+    UInt16 pressure;            // 0-kTHCMaxPressure
+    SInt16 tilt_x, tilt_y;      // 1/100 degree, -9000 to 9000
+} THCPen;
 
 #endif /* SurfaceTouchHostControllerShared_h */

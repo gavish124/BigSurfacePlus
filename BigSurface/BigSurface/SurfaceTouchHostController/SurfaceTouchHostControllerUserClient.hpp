@@ -37,6 +37,7 @@ private:
     static IOReturn setMultitouch(OSObject *target, void *reference, IOExternalMethodArguments *args);
     static IOReturn getFeature(OSObject *target, void *reference, IOExternalMethodArguments *args);
     static IOReturn sendContacts(OSObject *target, void *reference, IOExternalMethodArguments *args);
+    static IOReturn sendPen(OSObject *target, void *reference, IOExternalMethodArguments *args);
     static const IOExternalMethodDispatch methods[kTHCMethodCount];
 };
 

@@ -79,8 +79,8 @@ jobs:
           For the **Surface Pro 9 (Intel)**. Only tested on that model.
 
           1. Replace \`BigSurface.kext\` on your EFI with the one from \`BigSurface-$V.zip\` and restart. One finger works on the touchscreen from here on.
-          2. For two-finger scrolling, pinching and other gestures, unzip \`surface-touchd-$V.zip\` and follow the \`README.txt\` in it.
+          2. For two-finger scrolling, pinching, other gestures and the Surface Pen, unzip \`surface-touchd-$V.zip\` and follow the \`README.txt\` in it.
 
-          The pen does not work yet, and touch is not tested with sleep.
+          The pen has hover, pressure and the side button; its eraser end does not erase. Touch and pen are not tested with sleep.
           END
           gh release create "v$V" --draft --target "$GITHUB_SHA" --title "BigSurfacePlus $V" --notes-file notes.md dist/*

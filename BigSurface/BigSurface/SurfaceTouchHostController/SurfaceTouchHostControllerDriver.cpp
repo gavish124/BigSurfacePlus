@@ -98,6 +98,7 @@ OSDefineMetaClassAndStructors(SurfaceTouchHostControllerDriver, IOService)
 #define CHECK_IDLE_MS           2000        // with interrupts: catch a missed interrupt
 #define IDLE_AFTER_MS           1000        // then allow deeper CPU idle states
 #define LOST_LIFT_MS            1500        // no report for this long while touching: lift the finger
+#define LOST_PEN_MS             500
 
 static const UInt8 guid_hidspi[16] = {0x36,0xc4,0x2a,0x6e, 0xcf,0x0f, 0xaf,0x41, 0xa2,0x65,0xb3,0x2a,0x22,0x0d,0xcf,0xab};
 
@@ -697,7 +698,9 @@ void SurfaceTouchHostControllerDriver::tick(IOTimerEventSource *sender) {
         deliverTouch(false, last_x, last_y);
     if (last_contacts.count && elapsedMs() - last_contacts_ms > LOST_LIFT_MS)
         liftContacts();         // the client stopped answering
-    if (quiet > IDLE_AFTER_MS && !finger_down && !last_contacts.count && !link_idle) {
+    if (last_pen.in_range && elapsedMs() - last_pen_ms > LOST_PEN_MS)
+        liftPen();
+    if (quiet > IDLE_AFTER_MS && !finger_down && !last_contacts.count && !last_pen.in_range && !link_idle) {
         // The controller asks for low latency by itself when data starts, but never goes back.
         UInt32 ltr = rd32(THC_LTR_CONFIG);
         if (ltr & LTR_STATUS_ACTIVE)
@@ -849,7 +852,29 @@ IOReturn SurfaceTouchHostControllerDriver::expectFeatureGated(void *report_id) {
     return kIOReturnSuccess;
 }
 
+void SurfaceTouchHostControllerDriver::liftPen() {
+    if (!last_pen.in_range)
+        return;
+    // Out of range alone is not passed on to macOS, so lift the tip first.
+    last_pen.touching = last_pen.button = last_pen.eraser = 0;
+    last_pen.pressure = 0;
+    if (touch_device)
+        touch_device->sendPen(&last_pen);
+    last_pen.in_range = 0;
+    if (touch_device)
+        touch_device->sendPen(&last_pen);
+}
+
+IOReturn SurfaceTouchHostControllerDriver::sendPenGated(void *pen) {
+    if (!streaming || !multitouch || !touch_device)
+        return kIOReturnNotReady;
+    last_pen = *static_cast<const THCPen *>(pen);
+    last_pen_ms = elapsedMs();
+    return touch_device->sendPen(&last_pen);
+}
+
 void SurfaceTouchHostControllerDriver::liftContacts() {
+    liftPen();
     if (!last_contacts.count)
         return;
     for (UInt8 i = 0; i < last_contacts.count; i++)
@@ -952,4 +977,8 @@ IOReturn SurfaceTouchHostControllerDriver::getFeature(UInt8 report_id, UInt8 *da
 
 IOReturn SurfaceTouchHostControllerDriver::sendContacts(const THCContacts *contacts) {
     return work_loop->runAction(OSMemberFunctionCast(IOWorkLoop::Action, this, &SurfaceTouchHostControllerDriver::sendContactsGated), this, const_cast<THCContacts *>(contacts));
+}
+
+IOReturn SurfaceTouchHostControllerDriver::sendPen(const THCPen *pen) {
+    return work_loop->runAction(OSMemberFunctionCast(IOWorkLoop::Action, this, &SurfaceTouchHostControllerDriver::sendPenGated), this, const_cast<THCPen *>(pen));
 }

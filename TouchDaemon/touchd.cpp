@@ -11,6 +11,7 @@
 // MacTypes.h has a Point too, and iptsd wants that name.
 #define Point MacPoint
 #include "output.hpp"
+#include "pen.hpp"
 #include <IOKit/IODataQueueClient.h>
 #include <IOKit/IOKitLib.h>
 #include <mach/mach.h>
@@ -18,6 +19,8 @@
 #undef Point
 
 #include <contacts/finder.hpp>
+#include <core/generic/config.hpp>
+#include <core/generic/dft.hpp>
 #include <ipts/parser.hpp>
 
 #include <chrono>
@@ -61,10 +64,27 @@ static contacts::Config<f64> make_config(double width, double height) {
     return c;
 }
 
+static iptsd::core::DftStylus make_stylus(const ipts::Metadata &meta) {
+    iptsd::core::Config c {};
+    c.width = meta.width;
+    c.height = meta.height;
+    c.invert_x = meta.invert_x;
+    c.invert_y = meta.invert_y;
+    iptsd::core::DeviceInfo info {};
+    info.meta = meta;
+    return {c, info};
+}
+
 class Processor {
 public:
-    Processor(const ipts::Metadata &meta, touchd::Output &output)
-        : m_meta(meta), m_output(output), m_finder(make_config(meta.width, meta.height)) {
+    Processor(const ipts::Metadata &meta, touchd::Output &output, touchd::Pen &pen)
+        : m_meta(meta), m_output(output), m_pen(pen), m_stylus(make_stylus(meta)), m_finder(make_config(meta.width, meta.height)) {
+        m_parser.on_dft = [this](const ipts::samples::DftWindow &w) {
+            if (!m_stylus.input(w))
+                return;                 // only part of a new state
+            const ipts::samples::Stylus &s = m_stylus.get_stylus();
+            m_pen.update({s.proximity, s.contact, s.button, s.rubber, s.x, s.y, s.pressure, s.altitude, s.azimuth}, m_ms);
+        };
         m_parser.on_touch = [this](const ipts::samples::Touch &t) { touch(t); };
     }
 
@@ -88,6 +108,8 @@ private:
 
     ipts::Metadata m_meta;
     touchd::Output &m_output;
+    touchd::Pen &m_pen;
+    iptsd::core::DftStylus m_stylus;
     ipts::Parser m_parser {};
     contacts::Finder<f64> m_finder;
     Image<f64> m_heatmap {};
@@ -127,6 +149,8 @@ private:
         m_positions = fingers;
         frames++;
         found = fingers.size();
+        if (m_pen.blocks_fingers(m_ms))
+            fingers.clear();
         m_output.update(fingers, m_ms);
     }
 };
@@ -180,7 +204,19 @@ static int replay(const char *path, bool verbose, bool debug) {
                        k.x * meta->width / kTHCMaxPosition, k.y * meta->height / kTHCMaxPosition, c.count == 1 ? "pointer" : "gesture", down.size());
         }
     }, [](int) {});
-    Processor proc(*meta, out);
+    THCPen before {};
+    size_t pen_sent = 0, strokes = 0;
+    double stroke_start = 0;
+    touchd::Pen pen([&](const THCPen &p) {
+        pen_sent++;
+        const bool down = p.touching, was = before.touching;
+        if (down && !was) { strokes++; stroke_start = t; }
+        if (verbose && (down != was || p.in_range != before.in_range))
+            printf("%6.0f ms  pen %s%s%s at %5.2f %5.2f cm, pressure %.2f\n", t, !p.in_range ? "leaves" : down ? "down" : was ? "up" : "hovers",
+                   p.button ? " +button" : "", p.eraser ? " +eraser" : "", p.x * meta->width / kTHCMaxPosition, p.y * meta->height / kTHCMaxPosition, (double)p.pressure / kTHCMaxPressure);
+        before = p;
+    });
+    Processor proc(*meta, out, pen);
     proc.debug = debug;
     size_t last = 0, errors = 0;
     double cost = 0, worst = 0;
@@ -188,12 +224,14 @@ static int replay(const char *path, bool verbose, bool debug) {
         if (data.size() < 3) continue;
         t = ms;
         const double a = now_ms();
+        pen.tick(ms);
         try { proc.process(data.data(), data.size(), ms); } catch (const std::exception &e) { if (!errors++) printf("error: %s\n", e.what()); }
         const double b = now_ms() - a;
         cost += b;
         worst = std::max(worst, b);
         if (proc.found != last) { printf("%6u ms  %zu fingers\n", ms, proc.found); last = proc.found; }
     }
+    if (pen_sent) printf("pen: %zu sent, %zu strokes, %s at the end\n", pen_sent, strokes, before.in_range ? "still in range" : "gone");
     printf("%zu frames, %zu sent, %zu errors, still down %zu, %.3f ms per frame, worst %.2f ms\n", proc.frames, sent, errors, down.size(), cost / std::max<size_t>(1, proc.frames), worst);
     return 0;
 }
@@ -237,7 +275,17 @@ static void run_once() {
         if (e == MACH_SEND_INVALID_DEST || e == kIOReturnNotAttached)
             lost = true;
     }, [](int ms) { usleep(ms * 1000); });
-    Processor proc(*meta, out);
+    bool pen_supported = true;
+    touchd::Pen pen([&](const THCPen &p) {
+        if (!pen_supported)
+            return;
+        const kern_return_t e = IOConnectCallStructMethod(con, kTHCMethodSendPen, &p, sizeof(p), nullptr, nullptr);
+        if (e == kIOReturnUnsupported) {
+            pen_supported = false;
+            fprintf(stderr, "surface-touchd: this BigSurface.kext has no pen support, update it\n");
+        }
+    });
+    Processor proc(*meta, out, pen);
 
     uint64_t on = 1;
     if (IOConnectCallScalarMethod(con, kTHCMethodSetMultitouch, &on, 1, nullptr, nullptr))
@@ -262,10 +310,11 @@ static void run_once() {
                 if (errors++ == 0) fprintf(stderr, "surface-touchd: %s\n", e.what());
             }
         }
+        pen.tick(now_ms());
         if (out.active() && now_ms() - last_data > 200)
             proc.timeout(now_ms());
         struct { mach_msg_header_t head; uint8_t body[256]; } msg;
-        mach_msg(&msg.head, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, sizeof(msg), port, out.active() ? 100 : 1000, MACH_PORT_NULL);
+        mach_msg(&msg.head, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, sizeof(msg), port, out.active() || pen.active() ? 50 : 1000, MACH_PORT_NULL);
     }
 }
 

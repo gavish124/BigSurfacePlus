@@ -6,7 +6,7 @@
 //  Register layout and startup sequence follow quo/ithc-linux (public domain / CC0).
 //
 //  By itself this gives one finger, from the touch device's own single touch reports. For
-//  multi-touch a user space process has to turn the raw sensor data into contacts, see
+//  multi-touch and the pen a user space process has to turn the raw sensor data into contacts, see
 //  SurfaceTouchHostControllerShared.h.
 //
 //  Boot argument -bstouchoff keeps the touchscreen off.
@@ -70,6 +70,7 @@ public:
     IOReturn setMultitouch(bool on);
     IOReturn getFeature(UInt8 report_id, UInt8 *data, UInt32 *size);
     IOReturn sendContacts(const THCContacts *contacts);
+    IOReturn sendPen(const THCPen *pen);
 
 private:
     IOPCIDevice          *pci {nullptr};
@@ -112,6 +113,8 @@ private:
     bool    multitouch_wanted {false};
     THCContacts last_contacts {};   // the ones still touching
     UInt32  last_contacts_ms {0};
+    THCPen  last_pen {};
+    UInt32  last_pen_ms {0};
     UInt8   feature_id {0};
     UInt8   feature[kTHCMaxFeatureSize] {};
     UInt32  feature_size {0};
@@ -164,8 +167,10 @@ private:
     IOReturn setClientGated(void *new_client);
     IOReturn setMultitouchGated(void *on);
     IOReturn sendContactsGated(void *contacts);
+    IOReturn sendPenGated(void *pen);
     IOReturn expectFeatureGated(void *report_id);
-    void     liftContacts();
+    void     liftContacts();        // and the pen
+    void     liftPen();
     void     control(IOTimerEventSource *sender);
     void     releaseResources();
 };

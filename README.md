@@ -55,7 +55,7 @@ See my sub-repo `VoodooSerial` for details
 - Surface Pro 9 Touch Screen (Intel Touch Host Controller, `8086:51d0`)
   > One finger works with the kext alone: tap, drag, double tap, and hold for a right click. No SSDT patch needed.
   > 
-  > Multi-touch gestures need the user-space daemon in [TouchDaemon](TouchDaemon). The stylus does not work yet.
+  > Multi-touch gestures and the Surface Pen (hover, pressure, side button) need the user-space daemon in [TouchDaemon](TouchDaemon).
   > 
   > The code is based on [ithc-linux](https://github.com/quo/ithc-linux) and [iptsd](https://github.com/linux-surface/iptsd). Boot argument `-bstouchoff` turns it off.
   

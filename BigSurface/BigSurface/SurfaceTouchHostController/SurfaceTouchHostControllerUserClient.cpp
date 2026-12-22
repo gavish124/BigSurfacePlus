@@ -16,6 +16,7 @@ const IOExternalMethodDispatch SurfaceTouchHostControllerUserClient::methods[kTH
     { setMultitouch, 1, 0,                   0, 0 },
     { getFeature,    1, 0,                   0, kIOUCVariableStructureSize },
     { sendContacts,  0, sizeof(THCContacts), 0, 0 },
+    { sendPen,       0, sizeof(THCPen),      0, 0 },
 };
 
 bool SurfaceTouchHostControllerUserClient::initWithTask(task_t task, void *token, UInt32 type) {
@@ -111,4 +112,8 @@ IOReturn SurfaceTouchHostControllerUserClient::sendContacts(OSObject *target, vo
     if (contacts->count > kTHCMaxContacts)
         return kIOReturnBadArgument;
     return static_cast<SurfaceTouchHostControllerUserClient *>(target)->driver->sendContacts(contacts);
+}
+
+IOReturn SurfaceTouchHostControllerUserClient::sendPen(OSObject *target, void *reference, IOExternalMethodArguments *args) {
+    return static_cast<SurfaceTouchHostControllerUserClient *>(target)->driver->sendPen(static_cast<const THCPen *>(args->structureInput));
 }
