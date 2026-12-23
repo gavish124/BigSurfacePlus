@@ -42,6 +42,10 @@ See my sub-repo `VoodooSerial` for details
   > 
   > Right now it can only be set by changing the plist or using `ioio`
   > We need a userspace software to control it if it actually has something useful.
+- Heat control (made for and tested on the Surface Pro 9 only)
+  > When the Surface gets warm, the driver first asks for a stronger fan profile and then lowers the CPU power limit step by step, so the Surface does not reach the hard throttling to about 400 MHz.
+  > 
+  > The current values are in `ioreg` under `SurfaceBatteryDriver`: `ThermalHot`, `ThermalPL1`, `FanProfile` and `FanSpeed`. To turn off lowering the CPU power and setting the fan profile, add the number `ThermalTarget` = 0 to `Surface Battery` in `Info.plist`.
 - Surface Laptop3's keyboard & touchpad
   > Works now, all keys and gestures are recognised properly.
   > 
