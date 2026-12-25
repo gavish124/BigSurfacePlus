@@ -42,9 +42,12 @@
 		25C8D7EC27359FCD00F58956 /* SurfaceSerialHubDriver.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25C8D7E927359FCD00F58956 /* SurfaceSerialHubDriver.cpp */; };
 		25C8D7ED27359FCD00F58956 /* SurfaceSerialHubDriver.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25C8D7EA27359FCD00F58956 /* SurfaceSerialHubDriver.hpp */; };
 		25D907292736E2B2006D799F /* AmbientLightValue.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25D907272736E2B2006D799F /* AmbientLightValue.hpp */; };
+		25F1D2752EE7A10000C52A01 /* HIDLightSensorLayout.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D2742EE7A10000C52A01 /* HIDLightSensorLayout.hpp */; };
 		25D9072A2736E2B2006D799F /* AmbientLightValue.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25D907282736E2B2006D799F /* AmbientLightValue.cpp */; };
 		25DBA9742836A77700459629 /* SurfaceHIDNub.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25DBA9722836A77700459629 /* SurfaceHIDNub.cpp */; };
+		25F1D2712EE7A10000C52A01 /* SurfaceSAMLightSensor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25F1D2702EE7A10000C52A01 /* SurfaceSAMLightSensor.cpp */; };
 		25DBA9752836A77700459629 /* SurfaceHIDNub.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25DBA9732836A77700459629 /* SurfaceHIDNub.hpp */; };
+		25F1D2732EE7A10000C52A01 /* SurfaceSAMLightSensor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D2722EE7A10000C52A01 /* SurfaceSAMLightSensor.hpp */; };
 		25E5B4CB2991ACE7007F21D4 /* SurfaceManagementEngineClient.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25E5B4C62991ACE7007F21D4 /* SurfaceManagementEngineClient.hpp */; };
 		25E5B4CC2991ACE7007F21D4 /* SurfaceManagementEngineDriver.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25E5B4C72991ACE7007F21D4 /* SurfaceManagementEngineDriver.cpp */; };
 		25E5B4CD2991ACE7007F21D4 /* SurfaceManagementEngineDriver.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25E5B4C82991ACE7007F21D4 /* SurfaceManagementEngineDriver.hpp */; };
@@ -204,9 +207,12 @@
 		25D907202736E125006D799F /* wrappers.inc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.pascal; path = wrappers.inc; sourceTree = "<group>"; };
 		25D907212736E125006D799F /* plugin_start.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = plugin_start.cpp; sourceTree = "<group>"; };
 		25D907272736E2B2006D799F /* AmbientLightValue.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AmbientLightValue.hpp; sourceTree = "<group>"; };
+		25F1D2742EE7A10000C52A01 /* HIDLightSensorLayout.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = HIDLightSensorLayout.hpp; sourceTree = "<group>"; };
 		25D907282736E2B2006D799F /* AmbientLightValue.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AmbientLightValue.cpp; sourceTree = "<group>"; };
 		25DBA9722836A77700459629 /* SurfaceHIDNub.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceHIDNub.cpp; sourceTree = "<group>"; };
+		25F1D2702EE7A10000C52A01 /* SurfaceSAMLightSensor.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceSAMLightSensor.cpp; sourceTree = "<group>"; };
 		25DBA9732836A77700459629 /* SurfaceHIDNub.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SurfaceHIDNub.hpp; sourceTree = "<group>"; };
+		25F1D2722EE7A10000C52A01 /* SurfaceSAMLightSensor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SurfaceSAMLightSensor.hpp; sourceTree = "<group>"; };
 		25E5B47529919DCB007F21D4 /* BigSurfaceHIDDriver.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = BigSurfaceHIDDriver.xcodeproj; path = BigSurfaceHIDDriver/BigSurfaceHIDDriver.xcodeproj; sourceTree = "<group>"; };
 		25E5B4C62991ACE7007F21D4 /* SurfaceManagementEngineClient.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SurfaceManagementEngineClient.hpp; sourceTree = "<group>"; };
 		25E5B4C72991ACE7007F21D4 /* SurfaceManagementEngineDriver.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceManagementEngineDriver.cpp; sourceTree = "<group>"; };
@@ -253,6 +259,7 @@
 				2518A2F32734F6AA00B0D631 /* SurfaceAmbientLightSensorDriver.hpp */,
 				25D907282736E2B2006D799F /* AmbientLightValue.cpp */,
 				25D907272736E2B2006D799F /* AmbientLightValue.hpp */,
+				25F1D2742EE7A10000C52A01 /* HIDLightSensorLayout.hpp */,
 			);
 			path = SurfaceAmbientLightSensor;
 			sourceTree = "<group>";
@@ -440,7 +447,9 @@
 				25EA2A7C2836412B00525325 /* SurfaceBatteryNub.cpp */,
 				25EA2A7D2836412B00525325 /* SurfaceBatteryNub.hpp */,
 				25DBA9722836A77700459629 /* SurfaceHIDNub.cpp */,
+				25F1D2702EE7A10000C52A01 /* SurfaceSAMLightSensor.cpp */,
 				25DBA9732836A77700459629 /* SurfaceHIDNub.hpp */,
+				25F1D2722EE7A10000C52A01 /* SurfaceSAMLightSensor.hpp */,
 			);
 			path = SurfaceSerialHubDevices;
 			sourceTree = "<group>";
@@ -527,6 +536,7 @@
 				259731832738B01F00A7F7C1 /* SurfaceBattery.hpp in Headers */,
 				25EA2A7F2836412B00525325 /* SurfaceBatteryNub.hpp in Headers */,
 				25D907292736E2B2006D799F /* AmbientLightValue.hpp in Headers */,
+				25F1D2752EE7A10000C52A01 /* HIDLightSensorLayout.hpp in Headers */,
 				2597318C2738B2BA00A7F7C1 /* SurfaceSMBusController.hpp in Headers */,
 				2518A2F82734F6AA00B0D631 /* APDS9960Constants.h in Headers */,
 				25506BAA29929D7A007F59BF /* helpers.hpp in Headers */,
@@ -537,6 +547,7 @@
 				25E5B4CE2991ACE7007F21D4 /* MEIProtocol.h in Headers */,
 				25C8D7ED27359FCD00F58956 /* SurfaceSerialHubDriver.hpp in Headers */,
 				25DBA9752836A77700459629 /* SurfaceHIDNub.hpp in Headers */,
+				25F1D2732EE7A10000C52A01 /* SurfaceSAMLightSensor.hpp in Headers */,
 				259040EC26FC0BB200D605D0 /* HIDReport.hpp in Headers */,
 				25E5B4CB2991ACE7007F21D4 /* SurfaceManagementEngineClient.hpp in Headers */,
 				259040EA26FC065400D605D0 /* SurfaceButtonDevice.hpp in Headers */,
@@ -702,6 +713,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				25DBA9742836A77700459629 /* SurfaceHIDNub.cpp in Sources */,
+				25F1D2712EE7A10000C52A01 /* SurfaceSAMLightSensor.cpp in Sources */,
 				259731812738B01F00A7F7C1 /* BatteryManager.cpp in Sources */,
 				25C8D7EC27359FCD00F58956 /* SurfaceSerialHubDriver.cpp in Sources */,
 				25D9072A2736E2B2006D799F /* AmbientLightValue.cpp in Sources */,

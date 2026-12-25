@@ -10,6 +10,7 @@
 #include "../../../Dependencies/VoodooSerial/VoodooSerial/ACPIParser/VoodooACPIResourcesParser.hpp"
 #include "../SurfaceSerialHubDevices/SurfaceBatteryNub.hpp"
 #include "../SurfaceSerialHubDevices/SurfaceHIDNub.hpp"
+#include "../SurfaceSerialHubDevices/SurfaceSAMLightSensor.hpp"
 
 struct SurfaceSerialEventRegistryConfig {
     UInt8 target_category;
@@ -22,6 +23,7 @@ static const SurfaceSerialEventRegistryConfig event_conf[] = {
     {SSH_TC_SAM, SSH_TID_PRIMARY, SSH_CID_SAM_ENABLE_EVENT, SSH_CID_SAM_DISABLE_EVENT},
     {SSH_TC_REG, SSH_TID_SECONDARY, SSH_CID_REG_ENABLE_EVENT, SSH_CID_REG_DISABLE_EVENT},
     {SSH_TC_KIP, SSH_TID_SECONDARY, SSH_CID_KIP_ENABLE_EVENT, SSH_CID_KIP_DISABLE_EVENT},
+    {SSH_TC_REG, SSH_TID_PRIMARY, SSH_CID_REG_ENABLE_EVENT, SSH_CID_REG_DISABLE_EVENT},
 };
 
 OSDefineMetaClassAndAbstractStructors(SurfaceSerialHubClient, IOService);
@@ -491,7 +493,7 @@ IOReturn SurfaceSerialHubDriver::sendEventCommand(SurfaceSerialEventRegistryType
     payload.target_category = tc;
     payload.instance_id = iid;
     payload.request_id = tc;
-    payload.flags = SSH_EVENT_FLAG_SEQUENCED;
+    payload.flags = type == SurfaceSerialEventSAMHosted ? 0 : SSH_EVENT_FLAG_SEQUENCED;
     
     UInt8 ret;
     UInt8 cid = enable ? event_conf[type].cid_enable : event_conf[type].cid_disable;
@@ -729,6 +731,11 @@ void SurfaceSerialHubDriver::releaseResources() {
         hid_nub->detach(this);
         OSSafeReleaseNULL(hid_nub);
     }
+    if (light_sensor) {
+        light_sensor->stop(this);
+        light_sensor->detach(this);
+        OSSafeReleaseNULL(light_sensor);
+    }
     EventHandler *h;
     for (int i=0; i < SSH_REQID_MIN; i++) {
         qe_foreach_element_safe(h, &event_handler_lists[i], entry) {
@@ -897,6 +904,16 @@ void SurfaceSerialHubDriver::delayedPublishingNubs(IOTimerEventSource *sender) {
             OSSafeReleaseNULL(hid_nub);
         } else
             DBG_LOG("Surface HID nub published!");
+    }
+    
+    // Looks for a light sensor by itself and stays quiet on models without one
+    light_sensor = OSTypeAlloc(SurfaceSAMLightSensor);
+    if (!light_sensor || !light_sensor->init() || !light_sensor->attach(this)) {
+        LOG("Failed to init Surface light sensor!");
+        OSSafeReleaseNULL(light_sensor);
+    } else if (!light_sensor->start(this)) {
+        light_sensor->detach(this);
+        OSSafeReleaseNULL(light_sensor);
     }
 }
 

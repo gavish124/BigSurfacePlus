@@ -34,6 +34,12 @@ See my sub-repo `VoodooSerial` for details
   > Power/VolumeUp/VolumeDown buttons all works properly
 - Ambient Light Sensor
   > ACPI device name: ACSD, attached under I2C4. **ONLY SP7 and SL3 devices use this hardware** for other devices, you need to write your own driver and then make a pull request. I am happy to merge your driver in :)
+- Surface Pro 9 Ambient Light Sensor (sensor hub `045E:005D` behind the Surface Serial Hub)
+  > Works with automatic brightness in macOS. No SSDT patch or SMCLightSensor.kext needed.
+  > 
+  > The sensor starts about half a minute after macOS. `ioreg` shows `AmbientLux` under `SurfaceSAMLightSensor`, or `LightSensorError` if it could not start.
+  > 
+  > The protocol follows Linux's `surface_hid` and `hid-sensor-hub` drivers.
 - Battery status--Surface Serial Hub
   > UART driver as well as MS's SAM module driver are implemented. 
   > **TODO**: support dual batteries for SB3.

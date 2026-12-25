@@ -19,6 +19,7 @@ enum SurfaceSerialEventRegistryType {
     SurfaceSerialEventHostManagedV1 = 0,
     SurfaceSerialEventHostManagedV2,
     SurfaceSerialEventHubManaged,
+    SurfaceSerialEventSAMHosted,    // devices on SAM itself (target 1), events without ACK
     SurfaceSerialEventTypeCount
 };
 
@@ -46,6 +47,7 @@ public:
 
 class SurfaceBatteryNub;
 class SurfaceHIDNub;
+class SurfaceSAMLightSensor;
 
 class EXPORT SurfaceSerialHubDriver : public IOService {
     OSDeclareDefaultStructors(SurfaceSerialHubDriver);
@@ -146,6 +148,7 @@ private:
     VoodooGPIO*             gpio_controller {nullptr};
     SurfaceBatteryNub*      battery_nub {nullptr};
     SurfaceHIDNub*          hid_nub {nullptr};
+    SurfaceSAMLightSensor*  light_sensor {nullptr};
     
     bool            awake {true};
     RingBuffer      ring_buffer[SSH_RING_BUFFER_SIZE];

@@ -83,9 +83,8 @@ jobs:
 
           The pen has hover, pressure and the side button; its eraser end does not erase. Touch and pen are not tested with sleep.
 
-          **New in 1.0.2**
-          - The driver now also sets the fan profile. When the Surface gets warm, it asks for more fan first and lowers the CPU power only after that.
-          - CPU power is no longer cut as far, and it comes back sooner once the Surface cools down.
+          **New in 1.0.3**
+          - Automatic brightness works. The driver reads the built-in light sensor, no SSDT or extra kext needed. Turn it on in System Settings > Displays > Automatically adjust brightness. It appears about half a minute after startup.
           - \`surface-touchd\` has not changed since 1.0.0, only the number in its name.
           END
           gh release create "v$V" --draft --target "$GITHUB_SHA" --title "BigSurfacePlus $V" --notes-file notes.md dist/*
