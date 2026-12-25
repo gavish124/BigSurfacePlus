@@ -11,6 +11,7 @@
 #include "../SurfaceSerialHubDevices/SurfaceBatteryNub.hpp"
 #include "../SurfaceSerialHubDevices/SurfaceHIDNub.hpp"
 #include "../SurfaceSerialHubDevices/SurfaceSAMLightSensor.hpp"
+#include "../SurfaceSerialHubDevices/SurfaceSAMMotionSensor.hpp"
 
 struct SurfaceSerialEventRegistryConfig {
     UInt8 target_category;
@@ -731,6 +732,11 @@ void SurfaceSerialHubDriver::releaseResources() {
         hid_nub->detach(this);
         OSSafeReleaseNULL(hid_nub);
     }
+    if (motion_sensor) {
+        motion_sensor->stop(this);
+        motion_sensor->detach(this);
+        OSSafeReleaseNULL(motion_sensor);
+    }
     if (light_sensor) {
         light_sensor->stop(this);
         light_sensor->detach(this);
@@ -914,6 +920,16 @@ void SurfaceSerialHubDriver::delayedPublishingNubs(IOTimerEventSource *sender) {
     } else if (!light_sensor->start(this)) {
         light_sensor->detach(this);
         OSSafeReleaseNULL(light_sensor);
+    }
+    
+    // The same for motion sensors
+    motion_sensor = OSTypeAlloc(SurfaceSAMMotionSensor);
+    if (!motion_sensor || !motion_sensor->init() || !motion_sensor->attach(this)) {
+        LOG("Failed to init Surface motion sensor!");
+        OSSafeReleaseNULL(motion_sensor);
+    } else if (!motion_sensor->start(this)) {
+        motion_sensor->detach(this);
+        OSSafeReleaseNULL(motion_sensor);
     }
 }
 

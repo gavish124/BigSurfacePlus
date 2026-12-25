@@ -61,9 +61,7 @@ private:
     bool    awake {true};
     bool    registered {false};
     bool    thresholds_off {false};
-    // The descriptor of the Surface Pro 9 says that lists of choices start at 0, but the firmware
-    // counts from 1 (measured: 2 = all events and 2 = full power, 1 = no events).
-    UInt8   first_choice {0};
+    UInt8   first_choice {0};       // see HIDSensorLayout::firstChoice; the other one is tried next
     HIDLightSensorLayout layout;
 
     _Atomic(bool)   ready;          // layout is valid, eventReceived may use it

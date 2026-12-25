@@ -25,6 +25,8 @@ PINS = {
 }
 MIN_MACOS = '10.12'
 TOOL = ['xcrun', 'clang++', '-arch', 'x86_64', '-mmacosx-version-min=' + MIN_MACOS]
+# Function to call when a kext is loaded
+START = {'BigSurface': 'bigsurface_kext_start'}
 PLUGINS = ('VoodooGPIO', 'VoodooSerial', 'VoodooInput', 'BigSurfaceHIDDriver')
 
 
@@ -48,7 +50,7 @@ KMOD_INFO = '''#include <mach/mach_types.h>
 extern kern_return_t _start(kmod_info_t *, void *);
 extern kern_return_t _stop(kmod_info_t *, void *);
 __attribute__((visibility("default"))) KMOD_EXPLICIT_DECL(%s, "%s", _start, _stop)
-__private_extern__ kmod_start_func_t *_realmain = 0;
+%s
 __private_extern__ kmod_stop_func_t *_antimain = 0;
 __private_extern__ int _kext_apple_cc = __APPLE_CC__;
 '''
@@ -121,7 +123,9 @@ def build(name, ident, version, srcdir, includes, extra):
         jobs.append([*cxx, '-c', s, '-o', o])
         objects.append(o)
     info_c, info_o = objdir / (name + '_info.c'), objdir / (name + '_info.o')
-    info_c.write_text(KMOD_INFO % (ident, version))
+    start = START.get(name)
+    info_c.write_text(KMOD_INFO % (ident, version, 'extern kern_return_t %s(kmod_info_t *, void *);\n__private_extern__ kmod_start_func_t *_realmain = %s;' % (start, start)
+                                   if start else '__private_extern__ kmod_start_func_t *_realmain = 0;'))
     jobs.append([*['clang' if t == 'clang++' else t for t in TOOL], '-std=gnu11', *flags, '-c', info_c, '-o', info_o])
     objects.append(info_o)
     with ThreadPoolExecutor(os.cpu_count()) as pool:

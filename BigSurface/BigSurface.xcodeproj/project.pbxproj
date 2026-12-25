@@ -46,8 +46,20 @@
 		25D9072A2736E2B2006D799F /* AmbientLightValue.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25D907282736E2B2006D799F /* AmbientLightValue.cpp */; };
 		25DBA9742836A77700459629 /* SurfaceHIDNub.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25DBA9722836A77700459629 /* SurfaceHIDNub.cpp */; };
 		25F1D2712EE7A10000C52A01 /* SurfaceSAMLightSensor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25F1D2702EE7A10000C52A01 /* SurfaceSAMLightSensor.cpp */; };
+		25F1D27B2EE7A10000C52A01 /* SurfaceMotionSensorUserClient.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25F1D27A2EE7A10000C52A01 /* SurfaceMotionSensorUserClient.cpp */; };
+		25F1D2772EE7A10000C52A01 /* SurfaceSAMMotionSensor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25F1D2762EE7A10000C52A01 /* SurfaceSAMMotionSensor.cpp */; };
+		25F1D2912EE7A10000C52A01 /* SurfaceMotionCues.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25F1D2902EE7A10000C52A01 /* SurfaceMotionCues.cpp */; };
 		25DBA9752836A77700459629 /* SurfaceHIDNub.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25DBA9732836A77700459629 /* SurfaceHIDNub.hpp */; };
 		25F1D2732EE7A10000C52A01 /* SurfaceSAMLightSensor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D2722EE7A10000C52A01 /* SurfaceSAMLightSensor.hpp */; };
+		25F1D2812EE7A10000C52A01 /* HIDSensorLayout.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D2802EE7A10000C52A01 /* HIDSensorLayout.hpp */; };
+		25F1D27F2EE7A10000C52A01 /* SurfaceMotionSensorShared.h in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D27E2EE7A10000C52A01 /* SurfaceMotionSensorShared.h */; };
+		25F1D27D2EE7A10000C52A01 /* SurfaceMotionSensorUserClient.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D27C2EE7A10000C52A01 /* SurfaceMotionSensorUserClient.hpp */; };
+		25F1D2792EE7A10000C52A01 /* SurfaceSAMMotionSensor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D2782EE7A10000C52A01 /* SurfaceSAMMotionSensor.hpp */; };
+		25F1D29B2EE7A10000C52A01 /* MotionLevel.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D29A2EE7A10000C52A01 /* MotionLevel.hpp */; };
+		25F1D2992EE7A10000C52A01 /* MotionCuesData.h in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D2982EE7A10000C52A01 /* MotionCuesData.h */; };
+		25F1D2972EE7A10000C52A01 /* MotionCuesBlob.h in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D2962EE7A10000C52A01 /* MotionCuesBlob.h */; };
+		25F1D2952EE7A10000C52A01 /* MotionCuesPatch.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D2942EE7A10000C52A01 /* MotionCuesPatch.hpp */; };
+		25F1D2932EE7A10000C52A01 /* SurfaceMotionCues.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25F1D2922EE7A10000C52A01 /* SurfaceMotionCues.hpp */; };
 		25E5B4CB2991ACE7007F21D4 /* SurfaceManagementEngineClient.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25E5B4C62991ACE7007F21D4 /* SurfaceManagementEngineClient.hpp */; };
 		25E5B4CC2991ACE7007F21D4 /* SurfaceManagementEngineDriver.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 25E5B4C72991ACE7007F21D4 /* SurfaceManagementEngineDriver.cpp */; };
 		25E5B4CD2991ACE7007F21D4 /* SurfaceManagementEngineDriver.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 25E5B4C82991ACE7007F21D4 /* SurfaceManagementEngineDriver.hpp */; };
@@ -211,8 +223,20 @@
 		25D907282736E2B2006D799F /* AmbientLightValue.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AmbientLightValue.cpp; sourceTree = "<group>"; };
 		25DBA9722836A77700459629 /* SurfaceHIDNub.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceHIDNub.cpp; sourceTree = "<group>"; };
 		25F1D2702EE7A10000C52A01 /* SurfaceSAMLightSensor.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceSAMLightSensor.cpp; sourceTree = "<group>"; };
+		25F1D27A2EE7A10000C52A01 /* SurfaceMotionSensorUserClient.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceMotionSensorUserClient.cpp; sourceTree = "<group>"; };
+		25F1D2762EE7A10000C52A01 /* SurfaceSAMMotionSensor.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceSAMMotionSensor.cpp; sourceTree = "<group>"; };
+		25F1D2902EE7A10000C52A01 /* SurfaceMotionCues.cpp */ = {isa = PBXFileReference; name = SurfaceMotionCues.cpp; lastKnownFileType = sourcecode.cpp.cpp; path = ../SurfaceMotionCues/SurfaceMotionCues.cpp; sourceTree = "<group>"; };
 		25DBA9732836A77700459629 /* SurfaceHIDNub.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SurfaceHIDNub.hpp; sourceTree = "<group>"; };
 		25F1D2722EE7A10000C52A01 /* SurfaceSAMLightSensor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SurfaceSAMLightSensor.hpp; sourceTree = "<group>"; };
+		25F1D2802EE7A10000C52A01 /* HIDSensorLayout.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HIDSensorLayout.hpp; sourceTree = "<group>"; };
+		25F1D27E2EE7A10000C52A01 /* SurfaceMotionSensorShared.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SurfaceMotionSensorShared.h; sourceTree = "<group>"; };
+		25F1D27C2EE7A10000C52A01 /* SurfaceMotionSensorUserClient.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SurfaceMotionSensorUserClient.hpp; sourceTree = "<group>"; };
+		25F1D2782EE7A10000C52A01 /* SurfaceSAMMotionSensor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SurfaceSAMMotionSensor.hpp; sourceTree = "<group>"; };
+		25F1D29A2EE7A10000C52A01 /* MotionLevel.hpp */ = {isa = PBXFileReference; name = MotionLevel.hpp; lastKnownFileType = sourcecode.cpp.h; path = ../SurfaceMotionCues/MotionLevel.hpp; sourceTree = "<group>"; };
+		25F1D2982EE7A10000C52A01 /* MotionCuesData.h */ = {isa = PBXFileReference; name = MotionCuesData.h; lastKnownFileType = sourcecode.c.h; path = ../SurfaceMotionCues/MotionCuesData.h; sourceTree = "<group>"; };
+		25F1D2962EE7A10000C52A01 /* MotionCuesBlob.h */ = {isa = PBXFileReference; name = MotionCuesBlob.h; lastKnownFileType = sourcecode.c.h; path = ../SurfaceMotionCues/MotionCuesBlob.h; sourceTree = "<group>"; };
+		25F1D2942EE7A10000C52A01 /* MotionCuesPatch.hpp */ = {isa = PBXFileReference; name = MotionCuesPatch.hpp; lastKnownFileType = sourcecode.cpp.h; path = ../SurfaceMotionCues/MotionCuesPatch.hpp; sourceTree = "<group>"; };
+		25F1D2922EE7A10000C52A01 /* SurfaceMotionCues.hpp */ = {isa = PBXFileReference; name = SurfaceMotionCues.hpp; lastKnownFileType = sourcecode.cpp.h; path = ../SurfaceMotionCues/SurfaceMotionCues.hpp; sourceTree = "<group>"; };
 		25E5B47529919DCB007F21D4 /* BigSurfaceHIDDriver.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = BigSurfaceHIDDriver.xcodeproj; path = BigSurfaceHIDDriver/BigSurfaceHIDDriver.xcodeproj; sourceTree = "<group>"; };
 		25E5B4C62991ACE7007F21D4 /* SurfaceManagementEngineClient.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SurfaceManagementEngineClient.hpp; sourceTree = "<group>"; };
 		25E5B4C72991ACE7007F21D4 /* SurfaceManagementEngineDriver.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SurfaceManagementEngineDriver.cpp; sourceTree = "<group>"; };
@@ -448,8 +472,20 @@
 				25EA2A7D2836412B00525325 /* SurfaceBatteryNub.hpp */,
 				25DBA9722836A77700459629 /* SurfaceHIDNub.cpp */,
 				25F1D2702EE7A10000C52A01 /* SurfaceSAMLightSensor.cpp */,
+				25F1D27A2EE7A10000C52A01 /* SurfaceMotionSensorUserClient.cpp */,
+				25F1D2762EE7A10000C52A01 /* SurfaceSAMMotionSensor.cpp */,
+				25F1D2902EE7A10000C52A01 /* SurfaceMotionCues.cpp */,
 				25DBA9732836A77700459629 /* SurfaceHIDNub.hpp */,
 				25F1D2722EE7A10000C52A01 /* SurfaceSAMLightSensor.hpp */,
+				25F1D2802EE7A10000C52A01 /* HIDSensorLayout.hpp */,
+				25F1D27E2EE7A10000C52A01 /* SurfaceMotionSensorShared.h */,
+				25F1D27C2EE7A10000C52A01 /* SurfaceMotionSensorUserClient.hpp */,
+				25F1D2782EE7A10000C52A01 /* SurfaceSAMMotionSensor.hpp */,
+				25F1D29A2EE7A10000C52A01 /* MotionLevel.hpp */,
+				25F1D2982EE7A10000C52A01 /* MotionCuesData.h */,
+				25F1D2962EE7A10000C52A01 /* MotionCuesBlob.h */,
+				25F1D2942EE7A10000C52A01 /* MotionCuesPatch.hpp */,
+				25F1D2922EE7A10000C52A01 /* SurfaceMotionCues.hpp */,
 			);
 			path = SurfaceSerialHubDevices;
 			sourceTree = "<group>";
@@ -548,6 +584,15 @@
 				25C8D7ED27359FCD00F58956 /* SurfaceSerialHubDriver.hpp in Headers */,
 				25DBA9752836A77700459629 /* SurfaceHIDNub.hpp in Headers */,
 				25F1D2732EE7A10000C52A01 /* SurfaceSAMLightSensor.hpp in Headers */,
+				25F1D2812EE7A10000C52A01 /* HIDSensorLayout.hpp in Headers */,
+				25F1D27F2EE7A10000C52A01 /* SurfaceMotionSensorShared.h in Headers */,
+				25F1D27D2EE7A10000C52A01 /* SurfaceMotionSensorUserClient.hpp in Headers */,
+				25F1D2792EE7A10000C52A01 /* SurfaceSAMMotionSensor.hpp in Headers */,
+				25F1D29B2EE7A10000C52A01 /* MotionLevel.hpp in Headers */,
+				25F1D2992EE7A10000C52A01 /* MotionCuesData.h in Headers */,
+				25F1D2972EE7A10000C52A01 /* MotionCuesBlob.h in Headers */,
+				25F1D2952EE7A10000C52A01 /* MotionCuesPatch.hpp in Headers */,
+				25F1D2932EE7A10000C52A01 /* SurfaceMotionCues.hpp in Headers */,
 				259040EC26FC0BB200D605D0 /* HIDReport.hpp in Headers */,
 				25E5B4CB2991ACE7007F21D4 /* SurfaceManagementEngineClient.hpp in Headers */,
 				259040EA26FC065400D605D0 /* SurfaceButtonDevice.hpp in Headers */,
@@ -714,6 +759,9 @@
 			files = (
 				25DBA9742836A77700459629 /* SurfaceHIDNub.cpp in Sources */,
 				25F1D2712EE7A10000C52A01 /* SurfaceSAMLightSensor.cpp in Sources */,
+				25F1D27B2EE7A10000C52A01 /* SurfaceMotionSensorUserClient.cpp in Sources */,
+				25F1D2772EE7A10000C52A01 /* SurfaceSAMMotionSensor.cpp in Sources */,
+				25F1D2912EE7A10000C52A01 /* SurfaceMotionCues.cpp in Sources */,
 				259731812738B01F00A7F7C1 /* BatteryManager.cpp in Sources */,
 				25C8D7EC27359FCD00F58956 /* SurfaceSerialHubDriver.cpp in Sources */,
 				25D9072A2736E2B2006D799F /* AmbientLightValue.cpp in Sources */,
@@ -796,6 +844,7 @@
 				MODULE_NAME = com.xavier.BigSurface;
 				MODULE_VERSION = 1.0.6;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MODULE_START = bigsurface_kext_start;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xavier.BigSurface;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -840,6 +889,7 @@
 				MODULE_NAME = com.xavier.BigSurface;
 				MODULE_VERSION = 1.0.6;
 				ONLY_ACTIVE_ARCH = YES;
+				MODULE_START = bigsurface_kext_start;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xavier.BigSurface;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

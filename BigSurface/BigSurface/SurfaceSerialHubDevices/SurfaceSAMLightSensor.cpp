@@ -146,7 +146,7 @@ void SurfaceSAMLightSensor::step(IOTimerEventSource *sender) {
                 return;
             }
             tries = 0;
-            first_choice = layout.power.zero_based ? 1 : 0;
+            first_choice = layout.firstChoice();
             atomic_store_explicit(&ready, true, memory_order_release);
             stage = SwitchOn;
             // fall through
@@ -312,6 +312,7 @@ bool SurfaceSAMLightSensor::switchSensor(bool on, bool report_everything) {
                 case HIDLightSensorLayout::LightPercent: milli = 5000; break;
                 case HIDLightSensorLayout::LightLux:     milli = 500; break;
                 case HIDLightSensorLayout::Color:        milli = 100; break;    // not used, so keep its noise out
+                case HIDLightSensorLayout::Motion:       break;                 // not part of a light sensor
             }
         }
         HIDLightSensorLayout::setMilli(layout.thresholds[i].field, report, milli);

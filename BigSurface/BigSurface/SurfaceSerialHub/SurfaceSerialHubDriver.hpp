@@ -48,6 +48,7 @@ public:
 class SurfaceBatteryNub;
 class SurfaceHIDNub;
 class SurfaceSAMLightSensor;
+class SurfaceSAMMotionSensor;
 
 class EXPORT SurfaceSerialHubDriver : public IOService {
     OSDeclareDefaultStructors(SurfaceSerialHubDriver);
@@ -149,6 +150,7 @@ private:
     SurfaceBatteryNub*      battery_nub {nullptr};
     SurfaceHIDNub*          hid_nub {nullptr};
     SurfaceSAMLightSensor*  light_sensor {nullptr};
+    SurfaceSAMMotionSensor* motion_sensor {nullptr};
     
     bool            awake {true};
     RingBuffer      ring_buffer[SSH_RING_BUFFER_SIZE];

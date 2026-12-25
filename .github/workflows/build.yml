@@ -83,8 +83,10 @@ jobs:
 
           The pen has hover, pressure and the side button; its eraser end does not erase. Touch and pen are not tested with sleep.
 
-          **New in 1.0.3**
-          - Automatic brightness works. The driver reads the built-in light sensor, no SSDT or extra kext needed. Turn it on in System Settings > Displays > Automatically adjust brightness. It appears about half a minute after startup.
+          **New in 1.0.4**
+          - Vehicle Motion Cues work, the moving dots of macOS against motion sickness in a car. The switch is where Apple put it: System Settings > Accessibility > Motion, and Control Center. Nothing else to install.
+          - Needs macOS Tahoe. Tested with 26.7.1; a macOS update can hide the switch again until the driver is updated. The boot-arg \`-bscuesoff\` turns this part off. Not tested on a real drive yet.
+          - New driver for the motion sensors. They only run while something uses them.
           - \`surface-touchd\` has not changed since 1.0.0, only the number in its name.
           END
           gh release create "v$V" --draft --target "$GITHUB_SHA" --title "BigSurfacePlus $V" --notes-file notes.md dist/*

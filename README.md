@@ -40,6 +40,14 @@ See my sub-repo `VoodooSerial` for details
   > The sensor starts about half a minute after macOS. `ioreg` shows `AmbientLux` under `SurfaceSAMLightSensor`, or `LightSensorError` if it could not start.
   > 
   > The protocol follows Linux's `surface_hid` and `hid-sensor-hub` drivers.
+- Surface Pro 9 motion sensors (same sensor hub) and Vehicle Motion Cues
+  > The Motion Cues that are part of macOS Tahoe work: System Settings > Accessibility > Motion, or Control Center. There is nothing else to install.
+  > 
+  > macOS has them on Intel too, but hides them because of a fixed list of Macs with a motion sensor. Through Lilu, the kext changes that answer in one page of CoreMotion in memory and supplies the data of the Surface's sensors. No file is changed. On a macOS version with different code nothing is changed and the switch stays hidden. Tested with 26.7.1.
+  > 
+  > Boot argument `-bscuesoff` turns this off. The code that is placed into that page is in [Scripts/motion-cues](Scripts/motion-cues).
+  > 
+  > Other programs can read acceleration, gravity, movement, rotation and orientation through `SurfaceMotionSensorShared.h`. The sensors are off while nothing uses them.
 - Battery status--Surface Serial Hub
   > UART driver as well as MS's SAM module driver are implemented. 
   > **TODO**: support dual batteries for SB3.
